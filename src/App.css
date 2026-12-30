@@ -13,3 +13,11 @@
 @media(max-width:900px){.qr-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:620px){.qr-heading{align-items:start;flex-direction:column}.qr-grid{grid-template-columns:repeat(2,1fr);gap:9px}.qr-stand{padding:18px 8px;min-height:320px}.qr-stand svg{width:100px;height:100px}.qr-stand h2{font-size:20px}.qr-stand .brand{margin-bottom:12px}}
 @media print{.site-header,.footer,.qr-page>.back-link,.qr-heading,.qr-warning{display:none!important}.qr-page{padding:0;width:100%}.qr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}.qr-stand{break-inside:avoid;border:1px solid #333;width:70mm;height:95mm;min-height:0}.qr-stand svg{width:30mm;height:30mm}@page{size:A4;margin:12mm}}
+
+.desk-login{background:#edf2ec;display:grid;place-items:center;min-height:100svh;padding:24px}
+.desk-login form{display:grid;gap:22px;width:min(100%,390px);padding:36px;background:white;border-radius:22px;box-shadow:0 16px 60px #153b3412}
+.desk-login h1{font-size:36px;letter-spacing:-1px}
+.desk-login label,.desk-login a{font-size:14px;color:#153b34}
+.desk-login input{display:block;margin-top:9px;padding:14px;width:100%;border:1px solid #95a99e;border-radius:10px;font-size:16px}
+.qr-stand>svg{width:min(100%,168px);height:auto;aspect-ratio:1;shape-rendering:crispEdges}
+@media print{.qr-stand>svg{width:36mm;height:36mm}}

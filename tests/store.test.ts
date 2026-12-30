@@ -1,12 +1,7 @@
 import assert from 'node:assert/strict'
 
-const values = new Map<string, string>()
-Object.defineProperty(globalThis, 'localStorage', { value: {
-  getItem: (key: string) => values.get(key) ?? null,
-  setItem: (key: string, value: string) => values.set(key, value),
-} })
-
-const store = await import('../src/store.ts')
+import {service} from '../src/model.ts'
+const store = service()
 store.resetDemo()
 
 const cash = store.createOrder('012', [{ id: 'wings', quantity: 1 }, { id: 'cocktail', quantity: 2 }], 'cash')
@@ -38,5 +33,6 @@ store.makeReservation({ name: 'Second Guest', phone: '08000000000', date: day, t
 assert.throws(() => store.makeReservation({ name: 'Third Guest', phone: '08000000000', date: day, time: '18:00', guests: 5, area: 'Dining' }), /full/)
 store.checkIn(booking.id)
 assert.equal(store.getState().reservations.find(r => r.id === booking.id)?.status, 'arrived')
-assert.ok(values.size > 0, 'State persists to browser storage')
+assert.equal(service(store.getState()).getState().orders.length, 1)
 console.log('PASS: payment gate, idempotent cash collection, state transitions, availability, capacity and check-in')
+
