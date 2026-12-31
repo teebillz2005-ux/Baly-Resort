@@ -34,7 +34,13 @@ export type Order = {
   assistanceRequested?: boolean
 }
 
+export type BeachEvent = {
+  id:string; title:string; date:string; time:string; venue:string; description:string
+  capacity:number; price:number; image:string; revision:number; hidden:boolean; booked?:number; upcoming?:boolean
+}
+export const eventStart=(e:Pick<BeachEvent,'date'|'time'>)=>Date.parse(e.date+'T'+e.time+':00+01:00')
 export type Reservation = {
+  eventId?:string
   id: string
   reference: string
   name: string
@@ -56,6 +62,8 @@ export function serviceDay(date = new Date()) {
 export type DemoState = {
   station?: Station
   catalog?: MenuItem[]
+  events?: BeachEvent[]
+  featured?:string
   receipts?: Receipt[]
   shifts?: Shift[]
   assignments?: Record<string,string>
@@ -170,7 +178,7 @@ export function service(snapshot = empty()) {
     if (!reservationTimes.includes(data.time) || !reservationAreas.includes(data.area) || !Number.isInteger(data.guests) || data.guests < 1 || data.guests > 8) throw new Error('Choose a valid slot and party size.')
     if (data.date < new Date().toLocaleDateString('en-CA')) throw new Error('Choose today or a later date.')
     // Demonstration capacity only; actual availability and service policy require approval.
-    const occupied = snapshot.reservations.filter(r => r.date === data.date && r.time === data.time && r.area === data.area).reduce((sum, r) => sum + r.guests, 0)
+    const occupied = snapshot.reservations.filter(r => !r.eventId && r.date === data.date && r.time === data.time && r.area === data.area).reduce((sum, r) => sum + r.guests, 0)
     if (occupied + data.guests > 20) throw new Error('This demo time slot is full. Please choose another.')
     const reservation: Reservation = { ...data, name: data.name.trim(), phone: data.phone.trim(), id: crypto.randomUUID(), reference: ref('RSV'), status: 'confirmed', createdAt: stamp() }
     commit({ ...snapshot, reservations: [reservation, ...snapshot.reservations], activity: log(snapshot, `${reservation.reference} · Reservation confirmed for ${reservation.name}`) })
@@ -183,7 +191,7 @@ export function service(snapshot = empty()) {
     commit({ ...snapshot, reservations: snapshot.reservations.map(r => r.id === id ? { ...r, status: 'arrived' } : r), activity: log(snapshot, `${reservation.reference} · Guest checked in`) })
   }
 
-  function resetDemo() { commit({...empty(), catalog:snapshot.catalog, shifts:snapshot.shifts, voids:snapshot.voids}) }
+  function resetDemo() { commit({...empty(), catalog:snapshot.catalog, events:snapshot.events, featured:snapshot.featured, shifts:snapshot.shifts, voids:snapshot.voids}) }
 
   return {getState: () => snapshot, createOrder, collectCash, updateLine, requestAssistance, resolveAssistance, setAvailability, makeReservation, checkIn, resetDemo}
 }

@@ -1,3 +1,4 @@
+import {PhotoPicker} from './Events'
 import {useState} from 'react'
 import {menu,getItem,formatNaira as money,useDemo,submit,setAvailability,updateLine,resolveAssistance} from './store'
 import type {Order,MenuItem,Station} from './model'
@@ -138,31 +139,35 @@ export function Cashier({table}:{table:string}){
 
 function Editor({item,close}:{item?:MenuItem;close:()=>void}){
  const [choice,choose]=useState(menu[0].image)
+ const [busy,lock]=useState(false)
+ const [uploading,upload]=useState(false)
  return <form className="editdish" onSubmit={async e=>{
   e.preventDefault()
   const f=new FormData(e.currentTarget)
   const data={id:item?.id,name:f.get('name'),description:f.get('description'),category:f.get('category'),image:choice,price:Number(f.get('price'))}
-  try{await submit('publish',data,item?.price);close()}catch(e){error(e)}
+  if(busy||uploading)return
+  lock(true)
+  try{await submit('publish',data,item?.price);close()}catch(e){error(e)}finally{lock(false)}
  }}>
  <h2>{item?.name||'New menu item'}</h2>
  {!item&&<><label>Name<input required maxLength={55} name="name"/></label><label>Description<input required maxLength={120} name="description"/></label>
  <label>Category<select name="category">{['Mains','Small plates','Desserts','Drinks'].map(k=><option key={k}>{k}</option>)}</select></label><small>Drinks go to the bar. Food goes to the kitchen.</small>
- <div className="photos">{menu.slice(0,16).map(m=><button type="button" key={m.id} aria-pressed={choice===m.image} onClick={()=>choose(m.image)}><img src={m.image} alt={m.name}/></button>)}</div></>}
+ <PhotoPicker image={choice} choose={choose} uploadState={upload}/></>}
  <label>Price (₦)<input name="price" type="number" min="1" max="10000000" required defaultValue={item?.price}/></label>
- <div className="opbar"><button>Publish to menu</button><button type="button" className="subtle" onClick={close}>Cancel</button></div></form>
+ <div className="opbar"><button disabled={busy||uploading}>{item?'Save price':'Publish to menu'}</button><button type="button" className="subtle" onClick={close}>Cancel</button></div></form>
 }
-export function Catalog(){
- const {station,unavailable}=useDemo()
- const [edit,set]=useState<MenuItem|null|undefined>()
+export function Catalog({startAdd=false}:{startAdd?:boolean}){
+ const {station,unavailable,featured}=useDemo()
+ const [edit,set]=useState<MenuItem|null|undefined>(startAdd?null:undefined)
  const [filter,choose]=useState('')
  const manager=station==='manager'
  const list=menu.filter(m=>(manager||m.department===station)&&m.name.toLowerCase().includes(filter))
- return <section className="ops"><div className="opbar"><input aria-label="Find dishes" placeholder="Find a dish or drink" onChange={e=>choose(e.target.value.toLowerCase())}/>{manager&&<button onClick={()=>set(null)}>+ Add item</button>}</div>
- {edit!==undefined&&<Editor key={edit?.id||'new'} item={edit??undefined} close={()=>set(undefined)}/>}
+ return <section className="ops"><div className="opbar"><input aria-label="Find dishes" placeholder="Find a dish or drink" onChange={e=>choose(e.target.value.toLowerCase())}/>{manager&&<button onClick={()=>set(null)}>+ Add meal or drink</button>}</div>
+ {manager&&edit!==undefined&&<Editor key={edit?.id||'new'} item={edit??undefined} close={()=>set(undefined)}/>}
  <div className="dishgrid">{list.map(m=>{
  const off=unavailable.includes(m.id)
  return <article key={m.id}><div className="dish"><img src={m.image} alt=""/><div><small>{m.department} · {off?'Sold out':'Available'}</small><b>{m.name}</b><strong>{money(m.price)}</strong></div></div>
- <div className="opbar"><button className={off?'':'subtle'} onClick={()=>setAvailability(m.id,off)}>{off?'Make available':'Mark sold out'}</button>{manager&&<button onClick={()=>{set(m);window.scrollTo(0,0)}}>Edit price</button>}</div></article>})}</div></section>
+ <div className="opbar"><button className={off?'':'subtle'} onClick={()=>setAvailability(m.id,off)}>{off?'Make available':'Mark sold out'}</button>{manager&&<button onClick={()=>{set(m);window.scrollTo(0,0)}}>Edit price</button>}{manager&&<button className="subtle" disabled={off&&featured!==m.id} onClick={()=>submit('feature',featured===m.id?null:m.id).catch(error)}>{featured===m.id?'Remove chef’s pick':'Make chef’s pick'}</button>}</div></article>})}</div></section>
 }
 export function Access(){
  const [code,show]=useState('')
