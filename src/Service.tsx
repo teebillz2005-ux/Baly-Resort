@@ -14,11 +14,11 @@ function status(o:Order) {
 export function Visit({table,current,repeat,navigate}:{table:string;current?:string;repeat?:(o:Order)=>void;navigate:(url:string)=>void}) {
   const demo=useDemo()
   const orders=demo.orders.filter(o=>o.table===table&&!o.closed&&!o.voided)
-  if (!orders.length) return null
+  if (!orders.length || (current && orders.length===1)) return null
   const total=orders.reduce((n,o)=>n+o.total,0)
   const unpaid=orders.reduce((n,o)=>n+(o.paymentStatus==='pending_cash'?o.total:0),0)
-  return <section className="visit">
-    <div className="service-row"><strong>My orders · Table {table}</strong><strong>{formatNaira(total)}</strong></div>
+  return <details className="visit" open={!current&&orders.length===1}><summary>My orders · {orders.length} · {formatNaira(total)}</summary>
+
     <small>In this tab · {unpaid ? formatNaira(unpaid)+' due at cashier':'Paid in demo'}</small>
     {orders.map(o=><div className="round-row" key={o.id}>
       <button disabled={current===o.id} onClick={()=>navigate('/order/'+o.id)}>
@@ -28,7 +28,7 @@ export function Visit({table,current,repeat,navigate}:{table:string;current?:str
       </button>
       {repeat && <button className="again" disabled={o.lines.some(l=>demo.unavailable.includes(l.id))} onClick={()=>repeat(o)}>{o.lines.some(l=>demo.unavailable.includes(l.id))?'Sold out':'Order again'}</button>}
     </div>)}
-  </section>
+  </details>
 }
 
 export function DailyInventory(){
