@@ -1,12 +1,16 @@
 import { useSyncExternalStore } from 'react'
-import { empty } from './model'
+import { empty,menu as baseMenu } from './model'
 import type { DemoState, Order, OrderLine, Reservation, ItemStatus } from './model'
 export * from './model'
 
+export let menu=baseMenu
+export const getItem=(id:string)=>menu.find(item=>item.id===id)
+export const orderTotal=(lines:Pick<OrderLine,'id'|'quantity'>[])=>lines.reduce((n,l)=>n+(getItem(l.id)?.price??0)*l.quantity,0)
 let snapshot = empty()
 let sequence = 0
 const listeners = new Set<() => void>()
 function publish(next: DemoState) {
+  menu=next.catalog??menu
   snapshot = next
   listeners.forEach(fn => fn())
 }
@@ -49,7 +53,7 @@ export async function refresh(path: string) {
   if (sequence === id) publish({...empty(), ...data})
 }
 export async function createOrder(table: string, cart: Pick<OrderLine,'id'|'quantity'>[], method: Order['paymentMethod']) {
-  const order = await api<Order>('createOrder', table, cart, method)
+  const order = await api<Order>('createOrder', table, cart.map(l=>({...l,unitPrice:getItem(l.id)?.price})), method)
   remember(order.id)
   sequence++
   publish({...empty(), orders:[order]})
@@ -61,7 +65,11 @@ async function change(action: string, ...args: unknown[]) {
   catch (e) { window.alert(e instanceof Error ? e.message : 'Please retry.') }
 }
 export const checkIn = (id:string) => change('checkIn',id)
-export const collectCash = (id:string) => change('collectCash',id)
+export async function submit(action:string,...args:unknown[]){
+  const result=await api<string|boolean>(action,...args)
+  await refresh(location.pathname)
+  return result
+}
 export const requestAssistance = (id:string) => change('requestAssistance',id)
 export const resolveAssistance = (id:string) => change('resolveAssistance',id)
 export const setAvailability = (id:string, available:boolean) => change('setAvailability',id,available)

@@ -13,7 +13,7 @@ function status(o:Order) {
 
 export function Visit({table,current,repeat,navigate}:{table:string;current?:string;repeat?:(o:Order)=>void;navigate:(url:string)=>void}) {
   const demo=useDemo()
-  const orders=demo.orders.filter(o=>o.table===table)
+  const orders=demo.orders.filter(o=>o.table===table&&!o.closed&&!o.voided)
   if (!orders.length) return null
   const total=orders.reduce((n,o)=>n+o.total,0)
   const unpaid=orders.reduce((n,o)=>n+(o.paymentStatus==='pending_cash'?o.total:0),0)

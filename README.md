@@ -11,7 +11,19 @@ Use Node 22.12+ and npm ci. Run npm test for order rules. Run npx wrangler@4 dev
 1. Sign into /admin or /staff with the demo password supplied separately. Open Table QR codes and scan a numbered stand with another device.
 2. At /table/012 or another numbered table, add meals and drinks. Simulate a card payment or choose cash. Leave the tracking link open.
 3. The admin overview refreshes every three seconds. Cash orders wait for cashier confirmation. Process items under Kitchen and Bar, then deliver under Floor service. Try Request help on the guest phone.
-4. Test availability, reservations and reception. Reset demo data clears all devices. Only the latest 200 orders and 100 bookings are retained. Tracking links include a private random order ID.
+4. Under Tables, search by table, waiter or ticket reference. Assign a waiter by name. Close the visit after every round has been delivered and help requests are resolved. The demo retains the latest 200 orders plus open visits and 100 bookings. Tracking links include a private random order ID.
+
+## Menu and access
+
+Sign in again after upgrading. The manager opens Staff access to generate separate kitchen, bar, floor and cashier passwords. Rotating one invalidates that station’s previous sessions. Waiter names help route orders and do not identify the signed-in individual.
+
+The manager publishes dishes and edits prices under Menu & prices. Drinks route to the bar. All other categories route to the kitchen. Each station can mark its own items sold out or available. Existing orders keep their quoted prices. A stale checkout is rejected if a price changed.
+
+## Cash drill
+
+Submit a cash ticket at Table 012. Check that kitchen and bar cannot start it. The cashier or manager checks the table and reference, enters tender, counts the money and hands back change before confirming. For a ₦15,000 ticket with ₦20,000 received, return ₦5,000. One receipt adds ₦15,000 to the drawer. Unpaid tickets may be cancelled with a reason. Paid tickets cannot be cancelled through this flow.
+
+At shift close, count net cash sales excluding opening float. Explain any variance. Pending orders stay unpaid. Daily inventory follows delivery time, so it may differ from receipts. The demo retains the latest 31 closed shifts and 200 cancellations. Reset requires reconciling receipts and resolving open cash visits. It clears orders, reservations, availability and daily inventory across devices while preserving the catalog, staff access, closed shifts and cancellation history.
 
 ## Demo limits
 
