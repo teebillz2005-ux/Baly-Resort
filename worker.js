@@ -1,5 +1,7 @@
 import { service, menu } from './src/model.ts'
 
+import {operate,staffView} from './operations.js'
+const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),byte=>byte.toString(16).padStart(2,'0')).join('')
 const demoHash = '60e92ce8dce27d40255d30e28e27c6ed954fe47e00c7bf13afb39bc5d4c9372b'
 const reply = (body, status = 200, headers = {}) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
@@ -19,7 +21,8 @@ export class ResortDesk {
     this.sql = ctx.storage.sql
     this.env = env
     this.sql.exec('CREATE TABLE IF NOT EXISTS desk (id TEXT PRIMARY KEY, data TEXT)')
-    this.sql.exec('CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, expires INTEGER)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS access_codes (station TEXT PRIMARY KEY, hash TEXT)')
+    this.sql.exec('CREATE TABLE IF NOT EXISTS staff_sessions (id TEXT PRIMARY KEY, expires INTEGER, station TEXT)')
   }
   async fetch(request) {
     const action = new URL(request.url).pathname.slice(5)
@@ -33,32 +36,41 @@ export class ResortDesk {
     const sql = this.sql
     if (action === 'login') {
       if (!isText(a,128)) return fail('Invalid password',401)
-      const hash = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(a))
-      const expected = this.env.ADMIN_SHA256 || demoHash
-      const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2,'0')).join('')
-      if (hex !== expected) return fail('Incorrect admin password.',401)
-      const token = crypto.randomUUID()
-      sql.exec('DELETE FROM sessions WHERE expires <= ? OR id = ?', Date.now(), sid)
-      sql.exec('INSERT INTO sessions VALUES (?,?)',token,Date.now()+28800000)
+      const hash=await digest(a)
+      const station=hash===(this.env.ADMIN_SHA256||demoHash)?'manager':sql.exec('SELECT station FROM access_codes WHERE hash=?',hash).toArray()[0]?.station
+      if(!station)return fail('Incorrect staff password.',401)
+      const token=crypto.randomUUID()
+      sql.exec('DELETE FROM staff_sessions WHERE expires<=? OR id=?',Date.now(),sid)
+      sql.exec('INSERT INTO staff_sessions VALUES (?,?,?)',token,Date.now()+28800000,station)
       return reply(true,200,cookie(token,28800))
     }
     if (action === 'logout') {
-      sql.exec('DELETE FROM sessions WHERE id = ?',sid)
+      sql.exec('DELETE FROM staff_sessions WHERE id = ?',sid)
       return reply(true,200,cookie('',0))
     }
-    const staff = sql.exec('SELECT id FROM sessions WHERE id=? AND expires>?',sid,Date.now()).toArray().length > 0
+    const staff=sql.exec('SELECT station FROM staff_sessions WHERE id=? AND expires>?',sid,Date.now()).toArray()[0]?.station
+    if(action==='issue'){
+      if(staff!=='manager'||!['kitchen','bar','cashier','waiter'].includes(a))return fail('Manager only',403)
+      const password=crypto.randomUUID().replaceAll('-','').slice(0,16)
+      const hash=await digest(password)
+      sql.exec('INSERT OR REPLACE INTO access_codes VALUES (?,?)',a,hash)
+      sql.exec('DELETE FROM staff_sessions WHERE station=?',a)
+      return reply(password)
+    }
     const db = service(JSON.parse(sql.exec("SELECT data FROM desk WHERE id='state'").toArray()[0]?.data || 'null') ?? undefined)
     const state = db.getState()
-    if (action === 'public') return reply({ unavailable:state.unavailable, orders:state.orders.filter(o=>o.id===a || (Array.isArray(b) && b.slice(0,30).includes(o.id))) })
-    if (action === 'admin') return staff ? reply(state) : fail('Please sign in.',401)
+    const catalog=state.catalog??menu
+    if (action === 'public') return reply({ catalog,unavailable:state.unavailable, orders:state.orders.filter(o=>o.id===a || (Array.isArray(b) && b.slice(0,30).includes(o.id))) })
+    if (action === 'admin') return staff ? reply(staffView(state,staff)) : fail('Please sign in.',401)
     let result = true
     try {
       if (action === 'createOrder') {
         if (!isText(a,3) || !/^\d{1,3}$/.test(a) || Number(a)<1 || !['cash','card_demo'].includes(c) ||
-          !Array.isArray(b) || !b.length || b.length>menu.length || new Set(b.map(l=>l.id)).size!==b.length ||
-          b.some(l=>!menu.some(m=>m.id===l.id)||!Number.isInteger(l.quantity)||l.quantity<1||l.quantity>99))
+          !Array.isArray(b) || !b.length || b.length>catalog.length || new Set(b.map(l=>l.id)).size!==b.length ||
+          b.some(l=>!catalog.some(m=>m.id===l.id)||!Number.isInteger(l.quantity)||l.quantity<1||l.quantity>99))
           return fail('Check the table number and quantities.')
-        result = db.createOrder(a,b.map(({id,quantity})=>({id,quantity})),c)
+        if(b.some(l=>catalog.find(m=>m.id===l.id).price!==l.unitPrice))return fail('Menu prices changed. Review your basket and submit again.',409)
+        result = db.createOrder(a.padStart(3,'0'),b.map(({id,quantity})=>({id,quantity})),c)
       } else if (action === 'requestAssistance') {
         db.requestAssistance(a)
       } else if (action === 'makeReservation') {
@@ -67,14 +79,12 @@ export class ResortDesk {
         result = db.makeReservation({name,phone,date,time,guests,area})
       } else {
         if (!staff) return fail('Please sign in.',401)
-        if (!['checkIn','collectCash','resolveAssistance','setAvailability','updateLine','resetDemo'].includes(action)) return fail('Unknown operation')
-        if (action==='updateLine' && !Number.isInteger(b)) return fail('Invalid line')
-        db[action](...args)
+        operate(db,staff,action,args)
       }
     } catch (error) { return fail(error instanceof TypeError ? 'Invalid input' : error.message) }
     const next = db.getState()
     // Never evict a waiting ticket to make room for a newer order.
-    next.orders = next.orders.filter((order,i)=>i<200 || order.assistanceRequested || order.lines.some(line=>line.status!=='delivered'))
+    next.orders = next.orders.filter((order,i)=>i<200 || !order.closed)
     next.reservations = next.reservations.slice(0,100)
     sql.exec("INSERT OR REPLACE INTO desk VALUES ('state',?)", JSON.stringify(next))
     return reply(result)

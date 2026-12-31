@@ -14,8 +14,14 @@ export type MenuItem = {
   tag?: string
 }
 
-export type OrderLine = { id: string; quantity: number; status: ItemStatus; deliveredAt?: string; unitPrice?: number; note?: string }
+export type OrderLine = { index?:number; id: string; quantity: number; status: ItemStatus; deliveredAt?: string; unitPrice?: number; note?: string }
+export type Station = 'manager'|'kitchen'|'bar'|'cashier'|'waiter'
+export type Receipt = {ref:string; table:string; amount:number; tender:number; at:string; by:string}
+export type Shift = {at:string; by:string; expected:number; counted:number; reason:string; receipts:Receipt[]}
 export type Order = {
+  closed?: boolean
+  voided?: boolean
+  nameTag?: string
   id: string
   reference: string
   table: string
@@ -47,7 +53,14 @@ export type DailyReport = { finished: number; items: Record<string,DailyItem> }
 export function serviceDay(date = new Date()) {
   return date.toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'})
 }
-export type DemoState = { daily?: Record<string,DailyReport>; orders: Order[]; reservations: Reservation[]; activity: Activity[]; unavailable: string[] }
+export type DemoState = {
+  station?: Station
+  catalog?: MenuItem[]
+  receipts?: Receipt[]
+  shifts?: Shift[]
+  assignments?: Record<string,string>
+  voids?: {ref:string;reason:string;at:string;by:string}[]
+   daily?: Record<string,DailyReport>; orders: Order[]; reservations: Reservation[]; activity: Activity[]; unavailable: string[] }
 
 // Illustrative content only. Replace with the resort's approved menu and imagery.
 export const menu: MenuItem[] = [
@@ -80,13 +93,14 @@ const log = (state: DemoState, message: string) => [{ id: crypto.randomUUID(), m
 
 export const empty = (): DemoState => ({ orders: [], reservations: [], activity: [], unavailable: [] })
 export function service(snapshot = empty()) {
+  const lookup = (id:string) => (snapshot.catalog ?? menu).find(m=>m.id===id)
   function commit(next: DemoState) { snapshot = next }
   function createOrder(table: string, cart: Pick<OrderLine, 'id' | 'quantity' | 'note'>[], method: Order['paymentMethod']) {
     if (cart.some(line => snapshot.unavailable.includes(line.id))) throw new Error('An item in your basket has sold out. Please remove it before ordering.')
-    const lines = cart.filter(line => getItem(line.id) && line.quantity > 0 && !snapshot.unavailable.includes(line.id)).map(line => ({ ...line, unitPrice: getItem(line.id)?.price, status: 'queued' as const }))
+    const lines = cart.filter(line => lookup(line.id) && line.quantity > 0 && !snapshot.unavailable.includes(line.id)).map(line => ({ ...line, unitPrice: lookup(line.id)?.price, status: 'queued' as const }))
     if (!lines.length) throw new Error('Add an available item to continue.')
     const order: Order = {
-      id: crypto.randomUUID(), reference: ref('BB'), table, lines, total: orderTotal(lines),
+      id: crypto.randomUUID(), reference: ref('BB'), table, lines, total: lines.reduce((n,l)=>n+l.quantity*l.unitPrice!,0),
       paymentMethod: method, paymentStatus: method === 'cash' ? 'pending_cash' : 'paid',
       createdAt: stamp(), ...(method === 'card_demo' ? { paidAt: stamp() } : {}),
     }
@@ -94,10 +108,14 @@ export function service(snapshot = empty()) {
     return order
   }
 
-  function collectCash(orderId: string) {
+  function collectCash(orderId: string, tender:number, expected:number, by:string) {
     const order = snapshot.orders.find(o => o.id === orderId)
-    if (!order || order.paymentStatus !== 'pending_cash') return
-    commit({ ...snapshot, orders: snapshot.orders.map(o => o.id === orderId ? { ...o, paymentStatus: 'paid', paidAt: stamp() } : o), activity: log(snapshot, `${order.reference} · Cash recorded by demo cashier`) })
+    if (!order || order.voided || order.paymentMethod!=='cash' || order.paymentStatus !== 'pending_cash') throw Error('This ticket is no longer awaiting cash.')
+    if (expected!==order.total || !Number.isSafeInteger(tender) || tender<expected || tender>100000000 || !by) throw Error('Check the cash amount and ticket total.')
+    if (order.lines.some(l=>snapshot.unavailable.includes(l.id))) throw Error('Sold out. Resolve this order before taking cash.')
+    const at=stamp()
+    const receipt={ref:order.reference,table:order.table,amount:expected,tender,at,by}
+    commit({...snapshot, receipts:[receipt,...snapshot.receipts??[]], orders:snapshot.orders.map(o=>o===order?{...o,paymentStatus:'paid',paidAt:at}:o),activity:log(snapshot,order.reference+' · Cash recorded by '+by)})
   }
 
   function updateLine(orderId: string, lineIndex: number, status: ItemStatus) {
@@ -115,7 +133,7 @@ export function service(snapshot = empty()) {
       const report = daily?.[day] ?? {finished:0, items:{}}
       const row = report.items[line.id] ?? {units:0, cash:0, card:0}
       const tender = order.paymentMethod === 'cash' ? 'cash' : 'card'
-      const amount = line.quantity * (line.unitPrice ?? getItem(line.id)!.price)
+      const amount = line.quantity * (line.unitPrice ?? lookup(line.id)!.price)
       const updated = {...row, units:row.units+line.quantity, [tender]:row[tender]+amount}
       daily = {...daily, [day]:{
         items:{...report.items,[line.id]:updated},
@@ -124,12 +142,12 @@ export function service(snapshot = empty()) {
       for (const old of Object.keys(daily).sort().slice(0,-31)) delete daily[old]
     }
     commit({ ...snapshot, daily, orders:snapshot.orders.map(o=>o.id===orderId ? {...o,lines} : o),
-      activity:log(snapshot, `${order.reference} · ${getItem(line.id)?.name} marked ${status}`) })
+      activity:log(snapshot, `${order.reference} · ${lookup(line.id)?.name} marked ${status}`) })
   }
 
   function requestAssistance(orderId: string) {
     const order = snapshot.orders.find(o => o.id === orderId)
-    if (!order || order.assistanceRequested) return
+    if (!order || order.closed || order.voided || order.assistanceRequested) return
     commit({ ...snapshot, orders: snapshot.orders.map(o => o.id === orderId ? { ...o, assistanceRequested: true } : o), activity: log(snapshot, `${order.reference} · Assistance requested at Table ${order.table}`) })
   }
 
@@ -140,9 +158,9 @@ export function service(snapshot = empty()) {
   }
 
   function setAvailability(id: string, available: boolean) {
-    if (!getItem(id)) return
+    if (!lookup(id)) return
     const unavailable = available ? snapshot.unavailable.filter(value => value !== id) : [...new Set([...snapshot.unavailable, id])]
-    commit({ ...snapshot, unavailable, activity: log(snapshot, `${getItem(id)?.name} marked ${available ? 'available' : 'unavailable'}`) })
+    commit({ ...snapshot, unavailable, activity: log(snapshot, `${lookup(id)?.name} marked ${available ? 'available' : 'unavailable'}`) })
   }
 
 
@@ -165,7 +183,7 @@ export function service(snapshot = empty()) {
     commit({ ...snapshot, reservations: snapshot.reservations.map(r => r.id === id ? { ...r, status: 'arrived' } : r), activity: log(snapshot, `${reservation.reference} · Guest checked in`) })
   }
 
-  function resetDemo() { commit(empty()) }
+  function resetDemo() { commit({...empty(), catalog:snapshot.catalog, shifts:snapshot.shifts, voids:snapshot.voids}) }
 
   return {getState: () => snapshot, createOrder, collectCash, updateLine, requestAssistance, resolveAssistance, setAvailability, makeReservation, checkIn, resetDemo}
 }
