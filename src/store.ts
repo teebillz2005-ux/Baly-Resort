@@ -75,3 +75,6 @@ export const resolveAssistance = (id:string) => change('resolveAssistance',id)
 export const setAvailability = (id:string, available:boolean) => change('setAvailability',id,available)
 export const updateLine = (id:string, index:number, status:ItemStatus) => change('updateLine',id,index,status)
 export const resetDemo = () => change('resetDemo')
+
+export const sendPhoto=(data:string)=>api<string>('photo',data)
+export const reserveEvent=(data:object)=>api<string>('reserveEvent',data)

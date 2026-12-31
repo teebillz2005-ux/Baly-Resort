@@ -34,3 +34,11 @@ The Worker checks a digest of a randomly generated demo password and issues eigh
 In the same browser tab, open Order more, then choose new items or use Order again to add a previous round to the basket. Review before sending. The last 30 order IDs stay in that tab. Each order is tracked independently. Table numbers alone do not grant access to other guests’ orders.
 
 Daily inventory records delivered menu units and their value in Lagos time. A partly served order counts towards completed orders only on final delivery. Cash and simulated card totals are separate. The CSV covers the selected service day. The demo keeps 31 days with delivery activity, starting when this version is installed. Earlier deliveries have no reliable timestamp and are excluded. This is a service report, not a count of raw ingredients. Reset demo clears the report.
+
+## Manager demo
+
+Open /admin and choose Add meal or drink, Edit prices or Add event. Menu & prices can highlight a single chef’s pick. A sold-out pick loses its promotion until available again. Photos are public, resized on the device and stored separately in SQLite. Use only photos approved for publication. Photo uploads persist even if you cancel the form.
+
+Upcoming public listings appear on the home page and /events. Copy the event address or show its QR code. Enugu local time applies. Reservations are demo guest-list entries for 1–8 people per request, independent of ordinary dining slots. No money is collected. Use fictional information. Reception can search by event name and check parties in. Unlisting stops new bookings but keeps the guest list. Demo reset clears bookings and preserves event definitions. The sample Sunset Sessions listing is fictional.
+
+Before real use, configure retention and deletion of photos and RSVP records, abuse controls, payment verification and production capacity policies. The existing 100-record reservation cutoff exempts event bookings.
