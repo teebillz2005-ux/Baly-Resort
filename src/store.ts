@@ -33,14 +33,24 @@ export async function logout() {
   location.assign('/')
 }
 export function clearDesk() { sequence++; publish(empty()) }
+// Hold only the guest's own unpredictable tracking IDs, never a public table lookup.
+let visits: string[] = []
+try { visits = JSON.parse(sessionStorage.getItem('baly-visit') || '[]') } catch { /* private mode */ }
+function remember(id: string) {
+  visits = [id,...visits.filter(previous=>previous!==id)].slice(0,30)
+  try { sessionStorage.setItem('baly-visit',JSON.stringify(visits)) } catch { /* memory only */ }
+}
 export async function refresh(path: string) {
   const id = ++sequence
   const admin = ['/admin','/staff','/qr-stands'].includes(path)
-  const data = admin ? await api<DemoState>('admin') : await api<Partial<DemoState>>('public',path.split('/')[2])
+  const tracking = path.startsWith('/order/') ? path.split('/')[2] : null
+  const data = admin ? await api<DemoState>('admin') : await api<Partial<DemoState>>('public',tracking,visits)
+  if (tracking && data.orders?.some(o=>o.id===tracking) && !visits.includes(tracking)) remember(tracking)
   if (sequence === id) publish({...empty(), ...data})
 }
 export async function createOrder(table: string, cart: Pick<OrderLine,'id'|'quantity'>[], method: Order['paymentMethod']) {
   const order = await api<Order>('createOrder', table, cart, method)
+  remember(order.id)
   sequence++
   publish({...empty(), orders:[order]})
   return order
