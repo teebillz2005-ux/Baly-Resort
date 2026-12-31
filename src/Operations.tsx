@@ -12,54 +12,93 @@ function Filter({set}:{set:(s:string)=>void}){
 function matches(o:Order,q:string,assigned=''){
  return [o.table,o.reference,assigned].some(s=>s.toLowerCase().includes(q))
 }
-export function Board({view,cash}:{view:'overview'|'kitchen'|'bar'|'waiter';cash:()=>void}){
+const stages=['Help','Ready','Cash due','New','Preparing','Served'] as const
+type Stage=typeof stages[number]
+const action:Record<Stage,string>={Help:'Guest needs help',Ready:'Ready to deliver','Cash due':'Collect cash',New:'Start preparation',Preparing:'In preparation',Served:'Close visit'}
+export function Board({view,cash}:{view:'overview'|'kitchen'|'bar'|'waiter';cash:(table:string)=>void}){
  const {orders,assignments={}}=useDemo()
  const [q,set]=useState('')
- const [selected,pick]=useState('')
  const [stage,filter]=useState('All')
- const all=orders.filter(o=>!o.closed&&!o.voided).reverse()
- const groups=Array.from(new Set(all.map(o=>o.table))).map(table=>{
-   const list=all.filter(o=>o.table===table)
-   const lines=list.filter(o=>o.paymentStatus==='paid').flatMap(o=>o.lines)
-   const labels=[...list.some(o=>o.assistanceRequested)?['Help']:[],...list.some(o=>o.paymentStatus==='pending_cash')?['Cash due']:[],...(['ready','queued','preparing'] as const).filter(k=>lines.some(l=>l.status===k)).map(k=>({queued:'New',preparing:'Preparing',ready:'Ready'})[k])]
-   if(!labels.length)labels.push('Served')
-   return {table,list,labels}
- })
- const filtered=groups.filter(g=>(stage==='All'||g.labels.includes(stage))&&g.list.some(o=>matches(o,q,assignments[o.table])))
- const focus=filtered.find(g=>g.table===selected)??filtered[0]
- const source=view==='overview'?focus?.list??[]:all.filter(o=>matches(o,q,assignments[o.table]))
- const lanes=view==='waiter'?['ready']:['queued','preparing','ready']
- const tickets=source.filter(o=>o.paymentStatus==='paid').sort((a,b)=>Date.parse(a.paidAt||a.createdAt)-Date.parse(b.paidAt||b.createdAt))
- return <section className="ops">
-  <div className="opbar"><h2>{view==='overview'?groups.length+' open table'+(groups.length===1?'':'s'):'Service queue'}</h2><Filter set={set}/></div>
-  {view==='overview'&&<>
-    <div className="pills">{['All','New','Preparing','Ready','Cash due','Help','Served'].map(k=><button key={k} aria-pressed={stage===k} onClick={()=>filter(k)}>{k} · {groups.filter(g=>k==='All'||g.labels.includes(k)).length}</button>)}</div>
-    <div className="tabletiles">{filtered.map(({table,list,labels})=><button key={table} aria-pressed={focus?.table===table} onClick={()=>pick(table)}>
-      <b>Table {table}</b><small>{assignments[table]||'Unassigned'} · {list.length} order{list.length===1?'':'s'}</small>
-      <strong>{money(list.reduce((n,o)=>n+o.total,0))}</strong>
-      <div>{labels.map(k=><em key={k} data-state={k}>{k}</em>)}</div>
-    </button>)}</div>
-    {!focus?<p>No matching tables in service.</p>:<div className="opbar focusbar">
-      <h2>Table {focus.table}</h2>
-      <button onClick={()=>{const name=prompt('Waiter name',assignments[focus.table]||'');if(name)submit('table',focus.table,name,focus.list.at(-1)!.id).catch(error)}}>{assignments[focus.table]||'Assign waiter'}</button>
-      {focus.labels.includes('Cash due')&&<button onClick={cash}>Open cashier</button>}
-      {focus.labels.includes('Served')&&<button onClick={()=>{if(confirm('Close this visit and clear the table?'))submit('table',focus.table,null,focus.list.at(-1)!.id).catch(error)}}>Close visit</button>}
-    </div>}
-    {focus?.list.filter(o=>o.paymentStatus==='pending_cash').map(o=><p className="hold" key={o.id}>{o.reference} · {money(o.total)} awaiting cashier · {o.lines.map(l=>l.quantity+' × '+getItem(l.id)?.name).join(', ')}</p>)}
-  </>}
-  {(view==='overview'||view==='waiter')&&source.filter(o=>o.assistanceRequested).map(o=><div className="opbar hold" key={o.id}>Table {o.table} requested help · {o.reference}<button onClick={()=>resolveAssistance(o.id)}>Resolve</button></div>)}
-  {(view!=='overview'||focus)&&<div className={'lanes '+(view==='waiter'?'floor':'')}>{lanes.map(lane=>{
-   const cards=tickets.map(o=>({o,lines:o.lines.map((l,i)=>({...l,i:l.index??i})).filter(l=>l.status===lane&&(view==='overview'||view==='waiter'||getItem(l.id)?.department===view))})).filter(t=>t.lines.length)
-   return <section key={lane} data-lane={lane}><h3>{lane==='queued'?'Incoming':lane==='ready'?'Ready for pickup':'Preparing'} · {cards.length}</h3>
-    {!cards.length&&<small>Queue clear</small>}
-    {cards.map(({o,lines})=><article key={o.id}><div className="opbar"><b>Table {o.table}</b><small className={minutes(o)>=15?'late':''}>{minutes(o)} min</small></div><small>{o.reference} · {assignments[o.table]||'Unassigned'}</small>
-      {lines.map(l=><div className="prep" key={l.i}><small>{getItem(l.id)?.department}</small><strong>{l.quantity} × {getItem(l.id)?.name}</strong>
-       {(lane!=='ready'||view==='overview'||view==='waiter')&&<button onClick={()=>updateLine(o.id,l.i,lane==='queued'?'preparing':lane==='preparing'?'ready':'delivered')}>{lane==='queued'?'Start preparing':lane==='preparing'?'Mark ready':'Mark delivered'}</button>}</div>)}
-    </article>)}</section>
-  })}</div>}
+ const manager=view==='overview', floor=view==='waiter'
+ const priorityOrder:readonly Stage[]=manager||floor?stages:['New','Preparing','Ready']
+ const byTable=new Map<string,Order[]>()
+ for(const o of orders){
+   if(o.closed||o.voided)continue
+   if(!byTable.has(o.table))byTable.set(o.table,[])
+   byTable.get(o.table)!.push(o)
+ }
+ const groups=Array.from(byTable,([table,rows])=>{
+   const list=rows.reverse()
+   const tasks=list.flatMap(o=>{
+     const labels:Stage[]=[]
+     if((manager||floor)&&o.assistanceRequested)labels.push('Help')
+     if(o.paymentStatus==='pending_cash'){
+       if(manager)labels.push('Cash due')
+     }
+     const lines=o.lines.map((l,i)=>({...l,i:l.index??i})).filter(l=>o.paymentStatus==='paid'&&l.status!=='delivered'&&(manager||(floor?l.status==='ready':getItem(l.id)?.department===view))).sort((a,b)=>(manager||floor?1:-1)*(Number(b.status==='ready')-Number(a.status==='ready')))
+     for(const l of lines){
+       if(l.status==='ready')labels.push('Ready')
+       if(l.status==='queued')labels.push('New')
+       if(l.status==='preparing')labels.push('Preparing')
+     }
+     return labels.length?[{o,labels,lines}]:[]
+   })
+   const priority=(labels:Stage[])=>priorityOrder.findIndex(k=>labels.includes(k))
+   tasks.sort((a,b)=>priority(a.labels)-priority(b.labels))
+   const labels=priorityOrder.filter(k=>tasks.some(t=>t.labels.includes(k)))
+   if(manager&&!labels.length)labels.push('Served')
+   const first=tasks[0]?.o??list[0]
+   return {table,list,tasks,labels,first}
+ }).filter(g=>g.labels.length).sort((a,b)=>priorityOrder.indexOf(a.labels[0])-priorityOrder.indexOf(b.labels[0])||Date.parse(a.first.paidAt||a.first.createdAt)-Date.parse(b.first.paidAt||b.first.createdAt)||a.table.localeCompare(b.table))
+ const visible=groups.filter(g=>g.list.some(o=>matches(o,q,assignments[g.table])))
+ const filtered=visible.filter(g=>stage==='All'||g.labels.some(k=>k===stage))
+ const [selected,pick]=useState(()=>matchMedia('(min-width: 961px)').matches?groups[0]?.table??'':'')
+ const focus=selected?filtered.find(g=>g.table===selected):undefined
+ const options=floor?stages.slice(0,2):priorityOrder
+ const label=(k:Stage)=>!manager&&!floor&&k==='Ready'?'Awaiting pickup':action[k]
+ const open=(table:string)=>{
+   pick(table)
+   if(matchMedia('(max-width: 960px)').matches)window.scrollTo(0,0)
+ }
+ return <section className={'ops dispatch'+(selected&&focus?' inspecting':'')}>
+  <div className="rail">
+   <div className="opbar"><h2>{groups.length} open table{groups.length===1?'':'s'}</h2>
+    <select aria-label="Service stage" value={stage} onChange={e=>{filter(e.target.value);pick('')}}>
+     <option value="All">All stages</option>
+     {options.map(k=><option key={k} value={k}>{k} ({visible.filter(g=>g.labels.some(l=>l===k)).length})</option>)}
+    </select>
+   </div>
+   <Filter set={v=>{set(v);pick('')}}/>
+   <div className="tablelist">
+    {filtered.map(({table,first,labels,tasks})=><button key={table} aria-pressed={focus?.table===table} onClick={()=>open(table)}>
+     <span><b>Table {table}</b><small className={minutes(first)>=15?'late':''}>{labels[0]==='Served'?'Complete':minutes(first)+' min'}</small></span>
+     <span><em data-state={labels[0]}>{label(labels[0])}</em><small>{tasks.length||0} active</small></span>
+     <small>{assignments[table]||'Unassigned'}{labels.slice(1).map(s=>' · '+s)}</small>
+    </button>)}
+    {!filtered.length&&<p>{groups.length?'No matches. Try another stage or search.':'No tables waiting.'}</p>}
+   </div>
+  </div>
+  {focus?<div className="workpad" key={focus.table}>
+   <button className="backqueue subtle" onClick={()=>open('')}>← All tables</button>
+   <div className="opbar"><h2>Table {focus.table}</h2>
+    {manager?<button className="subtle" onClick={()=>{const name=prompt('Waiter name',assignments[focus.table]||'');if(name)submit('table',focus.table,name,focus.list.at(-1)!.id).catch(error)}}>{assignments[focus.table]||'Assign waiter'}</button>:<span>{assignments[focus.table]||'Unassigned'}</span>}
+   </div>
+   {focus.tasks.map(({o,labels,lines})=><article key={o.id}>
+    <div className="opbar"><b>{o.reference}</b><small>{clock(o.createdAt)} · {minutes(o)} min</small></div>
+    {labels.includes('Help')&&<div className="opbar hold">Guest needs help<button onClick={()=>resolveAssistance(o.id)}>Resolve</button></div>}
+    {labels.includes('Cash due')&&<><p>{o.lines.map(l=>l.quantity+' × '+getItem(l.id)?.name).join(', ')}</p>
+     <div className="opbar"><b>{money(o.total)} due</b><button onClick={()=>cash(o.table)}>Open cashier</button></div></>}
+    {lines.map(l=><div className="taskline" key={l.i}>
+     <div><small>{getItem(l.id)?.department} · {l.status}</small><strong>{l.quantity} × {getItem(l.id)?.name}</strong></div>
+     {l.status==='ready'&&!manager&&!floor?<em data-state="Ready">Awaiting pickup</em>:<button onClick={()=>updateLine(o.id,l.i,l.status==='queued'?'preparing':l.status==='preparing'?'ready':'delivered')}>{l.status==='queued'?'Start preparing':l.status==='preparing'?'Mark ready':'Mark delivered'}</button>}
+    </div>)}
+   </article>)}
+   {manager&&<div className="opbar visitfoot"><span>{focus.list.length} order{focus.list.length===1?'':'s'} · {money(focus.list.reduce((n,o)=>n+o.total,0))} total</span>
+    {focus.labels.includes('Served')&&<button onClick={()=>{if(confirm('Close this visit and clear the table?'))submit('table',focus.table,null,focus.list.at(-1)!.id).then(()=>open('')).catch(error)}}>Close visit</button>}
+   </div>}
+  </div>:<div className="workpad idle">{filtered.length?<><h2>Next in line</h2><p>{label(filtered[0].labels[0])}</p><button onClick={()=>open(filtered[0].table)}>Open Table {filtered[0].table}</button></>:groups.length?'No matching work.':'New orders will appear here automatically.'}</div>}
  </section>
 }
-
 function CashTicket({o}:{o:Order}){
  const [value,set]=useState('')
  const [busy,lock]=useState(false)
@@ -77,15 +116,16 @@ function CashTicket({o}:{o:Order}){
    <div className="opbar"><button disabled={busy||sold||change<0||!Number.isSafeInteger(received)} onClick={pay}>Confirm cash</button><button className="subtle" disabled={busy} onClick={()=>{const why=prompt('Cancel unpaid ticket '+o.reference+'? Enter the reason.');if(why)submit('voidCash',o.id,why).catch(error)}}>Void unpaid</button></div>
  </article>
 }
-export function Cashier(){
+export function Cashier({table}:{table:string}){
+ const [scope,limit]=useState(table)
  const {orders,assignments={},receipts=[],shifts=[],voids=[]}=useDemo()
  const [q,set]=useState(''),[count,enter]=useState('')
- const unpaid=orders.filter(o=>!o.voided&&o.paymentStatus==='pending_cash'&&matches(o,q,assignments[o.table])).reverse()
+ const unpaid=orders.filter(o=>(!scope||o.table===scope)&&!o.voided&&o.paymentStatus==='pending_cash'&&matches(o,q,assignments[o.table])).reverse()
  const expected=receipts.reduce((n,r)=>n+r.amount,0),delta=Number(count)-expected
  const history=(rows:typeof receipts)=>rows.map(r=><p key={r.ref}>{clock(r.at)} · {r.ref} · Table {r.table} · {r.by} · Received {money(r.tender)} − change {money(r.tender-r.amount)} = <b>{money(r.amount)}</b></p>)
- return <section className="ops"><div className="opbar"><h2>Awaiting cash · {unpaid.length}</h2><Filter set={set}/></div>
+ return <section className="ops"><div className="opbar">{scope&&<button className="subtle" onClick={()=>limit('')}>Table {scope} · Show all tables</button>}<h2>Awaiting cash · {unpaid.length}</h2><Filter set={set}/></div>
  <div className="dishgrid">{unpaid.map(o=><CashTicket key={o.id} o={o}/>)}</div>
- <article><h2>Open drawer · {money(expected)}</h2><p>Count net cash from sales only. Exclude opening float and simulated card payments.</p>
+ <article><h2>Open drawer · {money(expected)}</h2><p>Count net cash sales for all tables. Exclude opening float and simulated card payments.</p>
  <div className="opbar"><input type="number" aria-label="Cash counted" placeholder="Counted cash (₦)" value={count} onChange={e=>enter(e.target.value)}/><b>{count?'Variance '+sign(delta):''}</b>
  <button disabled={!receipts.length||!count||!Number.isSafeInteger(Number(count))||Number(count)<0} onClick={async()=>{
  const why=delta?prompt('Variance '+sign(delta)+'. Explain the discrepancy.'):''
