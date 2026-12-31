@@ -16,3 +16,9 @@ Use Node 22.12+ and npm ci. Run npm test for order rules. Run npx wrangler@4 dev
 ## Demo limits
 
 The Worker checks a digest of a randomly generated demo password and issues eight-hour HttpOnly sessions. To replace the default, set ADMIN_SHA256 to the lowercase SHA-256 hex digest of a fresh high-entropy password in Worker secrets. Existing sessions expire independently. Never commit credentials. This shared login, simulated payment flow and bounded demo queue are unsuitable for real transactions. Add individual accounts, abuse controls, retention policies and payment verification before operating with guests.
+
+## Repeat visits and daily inventory
+
+In the same browser tab, open Order more, then choose new items or use Order again to add a previous round to the basket. Review before sending. The last 30 order IDs stay in that tab. Each order is tracked independently. Table numbers alone do not grant access to other guests’ orders.
+
+Daily inventory records delivered menu units and their value in Lagos time. A partly served order counts towards completed orders only on final delivery. Cash and simulated card totals are separate. The CSV covers the selected service day. The demo keeps 31 days with delivery activity, starting when this version is installed. Earlier deliveries have no reliable timestamp and are excluded. This is a service report, not a count of raw ingredients. Reset demo clears the report.

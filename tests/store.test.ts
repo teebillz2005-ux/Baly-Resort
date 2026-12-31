@@ -36,3 +36,29 @@ assert.equal(store.getState().reservations.find(r => r.id === booking.id)?.statu
 assert.equal(service(store.getState()).getState().orders.length, 1)
 console.log('PASS: payment gate, idempotent cash collection, state transitions, availability, capacity and check-in')
 
+
+import {serviceDay} from '../src/model.ts'
+assert.equal(serviceDay(new Date('2026-12-31T23:05:00Z')), '2027-01-01')
+const desk = service()
+const first = desk.createOrder('012', [{id:'wings',quantity:1},{id:'mocktail',quantity:1}], 'card_demo')
+const second = desk.createOrder('012', [{id:'mocktail',quantity:2}], 'cash')
+assert.notEqual(first.id,second.id)
+const report = () => desk.getState().daily?.[serviceDay()]
+const deliver = (id:string,index:number) => {
+  for (const stage of ['preparing','ready','delivered','delivered'] as const) desk.updateLine(id,index,stage)
+}
+deliver(second.id,0)
+assert.equal(report(),undefined)
+deliver(first.id,1)
+assert.equal(report()?.finished,0)
+assert.equal(report()?.items.mocktail.units,1)
+desk.collectCash(second.id)
+deliver(second.id,0)
+assert.deepEqual(report()?.items.mocktail,{units:3,card:5500,cash:11000})
+assert.equal(report()?.finished,1)
+deliver(first.id,0)
+assert.equal(report()?.finished,2)
+assert.equal(report()?.items.wings.card,9500)
+assert.equal(desk.getState().orders.filter(o=>o.lines.some(l=>l.status!=='delivered')).length,0)
+assert.deepEqual(service(desk.getState()).getState().daily,desk.getState().daily)
+console.log('PASS repeat orders, partial service, duplicate delivery, Lagos midnight, tender breakdown and closed queue')

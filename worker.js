@@ -49,7 +49,7 @@ export class ResortDesk {
     const staff = sql.exec('SELECT id FROM sessions WHERE id=? AND expires>?',sid,Date.now()).toArray().length > 0
     const db = service(JSON.parse(sql.exec("SELECT data FROM desk WHERE id='state'").toArray()[0]?.data || 'null') ?? undefined)
     const state = db.getState()
-    if (action === 'public') return reply({ unavailable:state.unavailable, orders:state.orders.filter(o=>o.id===a) })
+    if (action === 'public') return reply({ unavailable:state.unavailable, orders:state.orders.filter(o=>o.id===a || (Array.isArray(b) && b.slice(0,30).includes(o.id))) })
     if (action === 'admin') return staff ? reply(state) : fail('Please sign in.',401)
     let result = true
     try {
@@ -73,7 +73,8 @@ export class ResortDesk {
       }
     } catch (error) { return fail(error instanceof TypeError ? 'Invalid input' : error.message) }
     const next = db.getState()
-    next.orders = next.orders.slice(0,200)
+    // Never evict a waiting ticket to make room for a newer order.
+    next.orders = next.orders.filter((order,i)=>i<200 || order.assistanceRequested || order.lines.some(line=>line.status!=='delivered'))
     next.reservations = next.reservations.slice(0,100)
     sql.exec("INSERT OR REPLACE INTO desk VALUES ('state',?)", JSON.stringify(next))
     return reply(result)
