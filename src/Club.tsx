@@ -1,5 +1,5 @@
-import {useEffect,useRef,useState,useId} from 'react'
-import {ArrowDown,ArrowLeft,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,CheckCircle2,Minus,Plus,Printer,ScanLine,Wine} from 'lucide-react'
+import {useEffect,useRef,useState} from 'react'
+import {ArrowDown,ArrowLeft,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,CheckCircle2,Minus,Play,Plus,Printer,ScanLine,Wine} from 'lucide-react'
 import {QRCodeSVG} from 'qrcode.react'
 import {clubMenu,clubTables} from './club'
 import type {ClubBooking,ClubGuestSnapshot,ClubOrder,ClubRequest} from './club'
@@ -16,20 +16,29 @@ export function MysteryMark(){return <span className="mystery-mark"><span>MYSTER
 
 export function ResortFilm({beach=false}:{beach?:boolean}) {
  const ref = useRef<HTMLVideoElement>(null)
+ const [tapToPlay,setTapToPlay]=useState(false)
  useEffect(() => {
    const video = ref.current!
    const phone = matchMedia('(max-width: 767px), (orientation: portrait) and (max-width: 1024px)')
    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
    let visible = false
+   const onPlaying=()=>setTapToPlay(false)
+   video.defaultMuted=true
+   video.muted=true
+   video.setAttribute('webkit-playsinline','')
    const sync = () => {
      if (!visible || reduced.matches || document.hidden) {
        video.pause()
        return
      }
-     const source = `/${beach?'baly':'mystery'}-${phone.matches?'phone':'desktop'}.webm`
-     if (video.getAttribute('src') !== source) video.src = source
-     // Autoplay can be blocked in low power mode. Keep the photo underneath.
-     video.play().catch(() => {})
+     const source = `/${beach?'baly':'mystery'}-${phone.matches?'phone':'desktop'}.mp4`
+     if (video.getAttribute('src') !== source) {
+       video.src = source
+       video.load()
+     }
+     video.play().then(()=>setTapToPlay(false)).catch(error=>{
+       if(error?.name==='NotAllowedError')setTapToPlay(true)
+     })
    }
    const observer = new IntersectionObserver(([entry]) => {
      visible = entry.isIntersecting
@@ -39,17 +48,21 @@ export function ResortFilm({beach=false}:{beach?:boolean}) {
    phone.addEventListener('change', sync)
    reduced.addEventListener('change', sync)
    document.addEventListener('visibilitychange', sync)
+   video.addEventListener('canplay',sync)
+   video.addEventListener('playing',onPlaying)
    return () => {
      observer.disconnect()
      phone.removeEventListener('change', sync)
      reduced.removeEventListener('change', sync)
      document.removeEventListener('visibilitychange', sync)
+     video.removeEventListener('canplay',sync)
+     video.removeEventListener('playing',onPlaying)
      video.pause()
    }
  }, [beach])
- return <div className={beach?'club-film tide':'club-film'} aria-hidden="true" style={{backgroundImage:`url(${beach?'/heroImage.jpg':clubPhoto})`}}>
-   <video ref={ref} muted loop playsInline preload="none" />
- </div>
+ return <><div className={beach?'club-film tide':'club-film'} aria-hidden="true" style={{backgroundImage:`url(${beach?'/heroImage.jpg':clubPhoto})`}}>
+   <video ref={ref} autoPlay muted loop playsInline preload="metadata" poster={beach?'/heroImage.jpg':clubPhoto}/>
+ </div>{tapToPlay&&<button type="button" className="film-play" onClick={()=>ref.current?.play().then(()=>setTapToPlay(false)).catch(()=>{})}><Play size={15} fill="currentColor"/> Play film</button>}</>
 }
 
 export function NightBridge({navigate}:{navigate:Navigate}){
@@ -81,13 +94,29 @@ export function NightBridge({navigate}:{navigate:Navigate}){
 }
 
 export function ClubLanding({navigate}:{navigate:Navigate}){
- return <div className="club-page"><section className="club-hero"><ResortFilm/><div className="container club-hero-body"><span className="club-label">BALY PRESENTS / CONCEPT DEMO</span><h1>Mystery Club</h1><p>Reserve a VIP table or scan your table code for bottle service.</p><div className="club-actions"><button className="night-primary" onClick={()=>navigate('/mystery/book')}>Reserve a VIP table <ArrowUpRight size={19}/></button><button className="night-text" onClick={()=>document.getElementById('bottles')?.scrollIntoView()}>Browse bottles <ArrowRight size={18}/></button></div><span className="club-scroll">EXPLORE THE NIGHT <ArrowDown size={15}/></span></div><div className="club-hero-index">01 &nbsp;/&nbsp; THE EXPERIENCE</div></section>
- <section className="club-triptych container">
-   <button onClick={()=>navigate('/mystery/book')}><span>01 / RESERVATIONS</span><CalendarDays size={33}/><strong>Reserve a table</strong><p>Compare the five tables by seating, minimum spend and availability.</p><ArrowUpRight size={20}/></button>
-   <button onClick={()=>document.getElementById('bottles')?.scrollIntoView()}><span>02 / CELLAR</span><Wine size={33}/><strong>Bottle service</strong><p>Browse champagne, cognac, tequila and whisky before you arrive.</p><ArrowUpRight size={20}/></button>
-   <button onClick={()=>navigate('/mystery/qr')}><span>03 / AT YOUR TABLE</span><Bell size={33}/><strong>Call a waitress</strong><p>Scan your table code or choose your table here, then tap Call a waitress.</p><ArrowUpRight size={20}/></button>
- </section>
+ const [date,setDate]=useState(tonight)
+ const [table,setTable]=useState<string>(clubTables[0].id)
+ const [availability,setAvailability]=useState<ClubGuestSnapshot|null>(null)
+ const [offline,setOffline]=useState(false)
+ const [lastNight]=useState(()=>new Date(Date.now()+90*86400000).toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'}))
+ useEffect(()=>{
+   let active=true,timer=0
+   async function refresh(){try{const next=await getClubPublic();if(active){setAvailability(next);setOffline(false)}}catch{if(active)setOffline(true)}if(active)timer=window.setTimeout(refresh,15000)}
+   void refresh()
+   return ()=>{active=false;clearTimeout(timer)}
+ },[])
+ const busy=(id:string)=>availability?.booked.some(b=>b.table===id&&b.date===date)
+ return <div className="club-page"><section className="club-hero"><ResortFilm/><div className="club-scatter" aria-hidden="true"><span/><span/><span/><span/><span/><span/></div><div className="container club-hero-body"><span className="club-label">BALY / AFTER DARK</span><h1>Mystery <span>Club</span></h1><p>Find your people. Take your table. Let the night go where it goes.</p><div className="club-actions"><button className="night-primary" onClick={()=>document.getElementById('vip-availability')?.scrollIntoView({behavior:'smooth'})}>Find your table <ArrowUpRight size={19}/></button><button className="night-text" onClick={()=>document.getElementById('bottles')?.scrollIntoView({behavior:'smooth'})}>Explore the bottles <ArrowRight size={18}/></button></div><span className="club-scroll">KEEP SCROLLING <ArrowDown size={15}/></span></div><div className="club-hero-index">ENUGU &nbsp; / &nbsp; AFTER DARK</div></section>
+ <section id="vip-availability" className="club-booking-stub container"><div className="club-stub-title"><span className="club-label">A NIGHT WITH YOUR NAME ON IT</span><h2>Claim your <i>corner.</i></h2><p>Five sample VIP tables. Pick a night, check availability and take it through to the guest list.</p></div><form onSubmit={event=>{event.preventDefault();if(date&&!busy(table))navigate(`/mystery/book?date=${date}&table=${table}`)}}><label>YOUR NIGHT<input type="date" required min={tonight()} max={lastNight} value={date} onChange={event=>setDate(event.target.value)}/></label><label>YOUR TABLE<select value={table} onChange={event=>setTable(event.target.value)}>{clubTables.map(t=><option key={t.id} value={t.id} disabled={!!busy(t.id)}>{t.id} · {t.name}{busy(t.id)?' · Reserved':''}</option>)}</select></label><button className="night-primary" disabled={!date||!availability||offline||!!busy(table)}>Continue <ArrowRight size={17}/></button><small role="status">{offline?'Availability unavailable. Trying again…':!availability?'Checking availability…':busy(table)?'That table is taken for this date. Pick another.':'Sample availability · no deposit or payment'}</small></form></section>
+ <section className="club-ritual container"><div><span className="club-label">AT MYSTERY</span><h2>Your night, <i>your table.</i></h2><p>Choose your spot before you arrive. Once you’re there, a table code puts the bottle menu and a call for service in your hand.</p><button className="night-text" onClick={()=>navigate('/mystery/qr')}>See how table service works <ArrowUpRight size={18}/></button></div><div className="club-ritual-photo"><img src="/drinks/champagne.jpg" alt="Champagne bottle chilled in an ice bucket" loading="lazy"/><span>01 / THE FIRST POUR</span></div></section>
  <section id="bottles" className="container club-menu-section">
+   <div className="club-photo-heading"><span className="club-label">THE TABLE / IN PICTURES</span><span>Actual bottle photography · sample menu below</span></div>
+   <div className="club-bottle-gallery">{[
+     {src:'/drinks/champagne.jpg',kind:'CHAMPAGNE',name:'The arrival'},
+     {src:'/drinks/cognac.jpg',kind:'COGNAC',name:'The slow pour'},
+     {src:'/drinks/tequila.jpg',kind:'TEQUILA',name:'The turn up'},
+     {src:'/drinks/whisky.jpg',kind:'WHISKY',name:'The last round'}
+   ].map((photo,i)=><figure key={photo.kind}><img src={photo.src} alt={`${photo.kind.toLowerCase()} bottle photograph`} loading="lazy"/><figcaption><small>0{i+1} / {photo.kind}</small><strong>{photo.name}</strong></figcaption></figure>)}</div>
    <BottleList/>
    <div className="club-actions cellar-links">
      <button className="night-primary" onClick={()=>navigate('/mystery/book')}>Reserve a table <CalendarDays size={18}/></button>
@@ -97,8 +126,8 @@ export function ClubLanding({navigate}:{navigate:Navigate}){
 }
 
 export function ClubBookingPage({navigate}:{navigate:Navigate}){
- const [date,setDate]=useState(tonight)
- const [table,setTable]=useState('V03')
+ const [date,setDate]=useState(()=>{const value=new URLSearchParams(location.search).get('date');return value&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&value>=tonight()?value:tonight()})
+ const [table,setTable]=useState(()=>{const value=new URLSearchParams(location.search).get('table');return clubTables.find(t=>t.id===value)?.id??'V03'})
  const [guests,setGuests]=useState(2)
  const [name,setName]=useState('')
  const [phone,setPhone]=useState('')
@@ -135,7 +164,7 @@ export function ClubBookingPage({navigate}:{navigate:Navigate}){
 
 function BottleList({cart={},change}:{cart?:Record<string,number>,change?:(id:string,delta:number)=>void}){
  const [tab,setTab]=useState('All')
- return <><div className="club-menu-heading"><div><span className="club-label">THE BOTTLE MENU / SAMPLE</span><h2>Bottle <i>service</i></h2></div><span>Pricing and drinks are illustrative</span></div><div className="club-tabs">{['All',...new Set(clubMenu.map(m=>m.kind))].map(kind=><button key={kind} className={tab===kind?'is-active':''} onClick={()=>setTab(kind)}>{kind}</button>)}</div><div className="club-products">{clubMenu.filter(m=>tab==='All'||m.kind===tab).map(m=><article key={m.id}><div className="club-product-visual">{'image' in m?<img src={m.image} alt="" loading="lazy"/>:<BottleArt item={m}/>}<span>{m.kind}</span></div><div className="club-product-copy"><h3>{m.name}</h3><p>{m.description}</p><div><strong>{formatNaira(m.price)}</strong>{change&&<div className="club-stepper">{!!cart[m.id]&&<><button onClick={()=>change(m.id,-1)} aria-label={'Remove '+m.name}><Minus size={15}/></button><b>{cart[m.id]}</b></>}<button onClick={()=>change(m.id,1)} aria-label={'Add '+m.name} disabled={cart[m.id]>=12}><Plus size={15}/></button></div>}</div></div></article>)}</div></>
+ return <><div className="club-menu-heading"><div><span className="club-label">THE CELLAR / SAMPLE MENU</span><h2>Bottle <i>service</i></h2></div><span>Illustrative selection and prices</span></div><div className="club-tabs">{['All',...new Set(clubMenu.map(m=>m.kind))].map(kind=><button key={kind} className={tab===kind?'is-active':''} onClick={()=>setTab(kind)}>{kind}</button>)}</div><div className="club-products">{clubMenu.filter(m=>tab==='All'||m.kind===tab).map((m,i)=><article key={m.id}><div className={'club-product-visual'+('image' in m?'':' club-type-visual')}>{'image' in m?<img src={m.image} alt="" loading="lazy"/>:<><small>THE CELLAR &nbsp;/&nbsp; {String(i+1).padStart(2,'0')}</small><strong>{m.kind}</strong><i>For the table</i></>}<span className="club-kind">{m.kind}</span></div><div className="club-product-copy"><h3>{m.name}</h3><p>{m.description}</p><div><strong>{formatNaira(m.price)}</strong>{change&&<div className="club-stepper">{!!cart[m.id]&&<><button onClick={()=>change(m.id,-1)} aria-label={'Remove '+m.name}><Minus size={15}/></button><b>{cart[m.id]}</b></>}<button onClick={()=>change(m.id,1)} aria-label={'Add '+m.name} disabled={cart[m.id]>=12}><Plus size={15}/></button></div>}</div></div></article>)}</div></>
 }
 
 export function ClubTablePage({navigate,table}:{navigate:Navigate;table:string}){
@@ -192,33 +221,4 @@ export function ClubDesk({station}:{station:string}){
  async function advance(action:string,id:string){setBusy(id);setError('');try{await submit('clubAction',action,id)}catch(e){setError(e instanceof Error?e.message:'Please retry.')}finally{setBusy('')}}
  const manager=station==='manager'
  return <div className="club-desk"><div className="club-desk-head"><div><span className="club-label">MYSTERY / CLUB OPERATIONS</span><h2>Tonight, <i>in motion.</i></h2><p>Club tables, requests and reservations are separate from the resort.</p></div><a href="/mystery/qr" target="_blank" rel="noreferrer"><ScanLine size={17}/> Club QR codes <ArrowUpRight size={15}/></a></div><div className="club-desk-metrics"><div><small>VIP RESERVATIONS</small><strong>{bookings.length}</strong></div><div><small>WAITING BOTTLE REQUESTS</small><strong>{orders.filter(o=>o.status!=='served').length}</strong></div><div><small>WAITER CALLS</small><strong>{requests.filter(r=>r.status==='open').length}</strong></div></div>{error&&<p role="alert" className="club-error">{error}</p>}<div className="club-desk-columns"><section><h3><Wine size={19}/> Bottle service</h3>{orders.filter(o=>o.status!=='served').map(o=><article key={o.id}><span className="club-label">{o.table} · {o.reference}</span><strong>{o.lines.map(l=>`${l.quantity} × ${clubMenu.find(m=>m.id===l.id)?.name??l.id}`).join(', ')}</strong><p>{formatNaira(o.total)} · {o.status} · demo request, no payment</p><button disabled={busy===o.id} onClick={()=>advance('progress',o.id)}>{o.status==='new'?'Start preparing':'Mark served'} <ArrowRight size={15}/></button></article>)}{!orders.some(o=>o.status!=='served')&&<p className="club-desk-empty">Bottle requests from club QR codes appear here.</p>}</section><section><h3><Bell size={19}/> Waiter calls</h3>{requests.filter(r=>r.status==='open').map(r=><article key={r.id}><span className="club-label">SERVICE REQUEST</span><strong>Table {r.table} needs a waitress</strong><p>Sent from the table QR code</p>{station!=='bar'&&<button disabled={busy===r.id} onClick={()=>advance('resolve',r.id)}>Mark helped <Check size={15}/></button>}</article>)}{!requests.some(r=>r.status==='open')&&<p className="club-desk-empty">No tables are calling for help.</p>}</section></div>{manager&&<section className="club-desk-bookings"><h3><CalendarDays size={19}/> VIP guest list</h3><div className="club-desk-booking-grid">{bookings.map(b=><article key={b.id}><span className="club-label">{b.reference} / {b.table}</span><strong>{b.name}</strong><p>{dateName(b.date)} · {b.guests} guests · {b.phone}</p><small>{b.status==='arrived'?'CHECKED IN':'EXPECTED'}</small>{b.status==='confirmed'&&<button disabled={busy===b.id} onClick={()=>advance('checkIn',b.id)}>Check in <CheckCircle2 size={15}/></button>}</article>)}{!bookings.length&&<p className="club-desk-empty">Sample VIP reservations will appear here.</p>}</div></section>}<p className="club-desk-note">Demonstration data only. Sample prices are not receipts or verified payments.</p></div>
-}
-
-function BottleArt({item}:{item:Extract<typeof clubMenu[number],{tint:string}>}){
- const id=useId()
- const cognac=item.kind==='Cognac'
- const shape=cognac?'M54 17H76V68C76 89 117 91 117 138Q117 178 98 191H32Q13 178 13 138C13 91 54 89 54 68Z':
-   item.kind==='Whisky'?'M53 14H77V57L102 77V184Q102 192 94 192H36Q28 192 28 184V77L53 57Z':
-   item.kind==='Tequila'?'M55 15H75L79 65L98 174Q100 192 91 192H39Q30 192 32 174L51 65Z':
-   'M55 12H75L78 65C81 88 96 88 96 113V185Q96 192 89 192H41Q34 192 34 185V113C34 88 49 88 52 65Z'
- return <div className="bottle-art" style={{color:item.tint}}>
-  <svg viewBox="0 0 130 210" aria-hidden="true">
-   <defs>
-    <linearGradient id={id}>
-     {['#100c13',item.tint,'#fff7da',item.tint,'#291928','#100c13',item.tint,'#110e15'].map((color,i)=>
-       <stop key={i} offset={[0,.09,.13,.17,.32,.78,.94,1][i]} stopColor={color}/>)}
-    </linearGradient>
-   </defs>
-   <ellipse cx="65" cy="194" rx="57" ry="5" opacity=".55"/>
-   <path d={shape} fill={`url(#${id})`} stroke="currentColor" strokeWidth=".8"/>
-   <rect x={cognac?46:53} y="7" width={cognac?38:24} height={cognac?18:33} rx="3" fill={`url(#${id})`} stroke="currentColor"/>
-   <path d="M54 30H76M54 34H76" stroke="currentColor"/>
-   <rect x="40" y="110" width="50" height="55" rx={cognac?24:2} fill="#130f16" stroke="currentColor"/>
-   <g textAnchor="middle" fill="currentColor" fontFamily="Georgia,serif">
-    <text x="65" y="128" fontSize="8">✦</text>
-    <text x="65" y="142" fontSize={item.label.length>5?8:11}>{item.label}</text>
-    <text x="65" y="153" fontSize="4" letterSpacing="1">MYSTERY</text>
-   </g>
-  </svg>
- </div>
 }

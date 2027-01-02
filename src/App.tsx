@@ -68,11 +68,9 @@ function Home({ navigate }: { navigate: Navigate }) {
   const [date, setDate] = useState(today)
   return <><section className="hero">
     <ResortFilm beach/>
+    <div className="hero-marks" aria-hidden="true"><span>06° 26′ N</span><span>THE WATER / THE WEEKEND</span><span>ENUGU, NG</span><span/></div>
     <div className="container hero-inner"><div className="hero-copy">
-      <svg className="sunprint" viewBox="0 0 120 68" fill="none" stroke="currentColor" aria-hidden="true">
-        {Array.from({length:31},(_,i)=><path key={i} transform={`rotate(${6*i-90} 60 56)`} d={i%2?'M60 33V9':'M60 33V1'}/>)}
-        <path d="M42 56a18 18 0 0 1 36 0ZM12 60H108M30 64H90M49 68H71"/>
-      </svg>
+      <span className="hero-stamp">BALY &nbsp; / &nbsp; ENUGU</span>
       <h1>Baly <em>Beach</em></h1><p>Beach resort &amp; social club &nbsp; / &nbsp; Enugu, Nigeria</p><div className="hero-actions"><Button variant="light" onClick={() => navigate('/reserve')}>Plan your visit <ArrowUpRight size={18} /></Button><button className="text-link-light" onClick={() => navigate('/menu')}>Explore the menu <ArrowRight size={17} /></button></div></div></div><div className="hero-bottom container"><span><MapPin size={16}/> BALY BEACH RESORT</span><button className="plain" onClick={()=>document.querySelector('.dusk')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}>MYSTERY AFTER DARK <ArrowDown size={16}/></button></div></section>
     <div className="booking-strip-wrap"><div className="container"><div className="booking-strip"><div className="booking-intro"><span className="booking-icon"><CalendarDays size={23} /></span><div><strong>Beach reservations</strong><span>Find your spot at Baly Beach.</span></div></div><label><small>WHEN</small><input aria-label="Visit date" type="date" min={today} value={date} onChange={e => setDate(e.target.value)} /></label><label><small>GUESTS</small><select aria-label="Number of guests" value={guests} onChange={e => setGuests(Number(e.target.value))}>{Array.from({ length: 8 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1} {i === 0 ? 'guest' : 'guests'}</option>)}</select></label><Button onClick={() => navigate(`/reserve?date=${date}&guests=${guests}`)}>Find a table <ArrowRight size={17} /></Button></div></div></div>
     <Events home/>

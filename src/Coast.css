@@ -29,7 +29,6 @@ body:has(.directory[open]) {overflow:hidden}
 .hero:before {content:"";background:linear-gradient(#07273580,#00253280 48%,#03252389);z-index:-1}
 .hero-inner,.hero-actions {justify-content:center}
 .hero-copy {max-width:none;text-align:center;padding:0}
-.sunprint {width:clamp(80px,9vw,140px);color:#ffe5aa}
 .hero h1 {font:400 min(15vw,23vh)/1.08 var(--serif);letter-spacing:-.085em;margin:0 .07em 0 0}
 .hero h1 em {color:#fff3cf}
 .hero-copy>p {font:550 clamp(10px,1vw,14px)/1.6 var(--sans);text-transform:uppercase;letter-spacing:.17em;max-width:none;margin:22px auto 38px}
@@ -128,3 +127,18 @@ body:has(.directory[open]) {overflow:hidden}
  .club-checkout strong {font-size:15px}
  .club-checkout {gap:7px}
 }
+
+/* Film stills stay visible while mobile data or autoplay is unavailable. */
+.club-film video {background:transparent}
+.film-play {position:absolute;right:24px;bottom:25px;z-index:8;display:flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid #ffffff90;border-radius:30px;background:#0b1016aa;color:white;font:700 11px var(--sans);backdrop-filter:blur(10px);cursor:pointer}
+.hero .film-play {bottom:20px}
+.hero-stamp {display:inline-block;border-block:1px solid #ffffffa0;padding:9px 3px;font:700 10px var(--sans);letter-spacing:.34em;color:#fff5d8;margin-bottom:25px}
+.hero-marks {position:absolute;inset:0;z-index:0;pointer-events:none;color:#fff4de}
+.hero-marks span {position:absolute;font:700 9px var(--sans);letter-spacing:.22em;opacity:.8}
+.hero-marks span:first-child {top:25%;left:7%;transform:rotate(-90deg)}
+.hero-marks span:nth-child(2) {top:17%;right:8%;max-width:90px;line-height:1.8;transform:rotate(8deg)}
+.hero-marks span:nth-child(3) {bottom:22%;right:7%;transform:rotate(90deg)}
+.hero-marks span:last-child {width:52px;height:52px;border:1px solid #ffeac677;border-radius:50%;bottom:24%;left:13%;transform:rotate(25deg)}
+.hero-marks span:last-child:after {content:'';position:absolute;left:-12px;right:-12px;top:50%;height:1px;background:#ffeac677;transform:rotate(-25deg)}
+@media(max-width:700px){.hero-marks span:first-child{top:28%;left:-8%}.hero-marks span:nth-child(2){top:16%;right:4%;font-size:7px}.hero-marks span:nth-child(3){right:1%;bottom:30%;font-size:7px}.hero-marks span:last-child{width:34px;height:34px;left:7%;bottom:27%}}
+@media(prefers-reduced-motion:reduce){.film-play{display:none}}
