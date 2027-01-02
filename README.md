@@ -1,6 +1,15 @@
-# Baly Beach Resort — concept demo
+# Baly Beach Resort + Mystery — concept demo
 
 This demo uses Cloudflare Workers static assets and one SQLite-backed Durable Object. The 16 menu items, prices and illustrative Unsplash photos are samples. No money is collected. Use fictional booking details only.
+
+## Mystery nightclub walkthrough
+
+1. Scroll the home page from the light resort experience into the dark Mystery section, or open `/mystery` directly. All club photography, table names and prices are illustrative.
+2. Open `/mystery/book`, pick a date and one of five sample VIP tables, and submit fictional details. Refresh or open another browser to see booked tables disabled for that date. The staff workspace's **Mystery nightclub** tab shows the reservation and can check it in. This is a demo reservation, not a booking with the venue.
+3. Open `/mystery/qr` to view or print five club QR stands. Their scan targets use the current site origin, so deploy to HTTPS before printing or testing from another phone. Open `/mystery/table/V03`, request bottle service or call a waiter. Staff see the request under **Mystery nightclub** and can advance its status; the guest page updates every few seconds. No payment or inventory deduction occurs.
+4. Mystery bookings, bottle requests and waiter calls live in a separate part of the demo state. Reset demo data from the manager view clears both venues' sample transactions while keeping the resort menu and event definitions.
+
+Only the manager can check in VIP bookings. Manager, bar and floor staff can progress bottle requests; manager and floor staff resolve waiter calls. Real deployment requires venue-approved table layout, menu, entry policy, individual staff accounts, payment integration and abuse controls.
 
 ## Run and deploy
 

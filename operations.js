@@ -5,7 +5,8 @@ const requireThat=(ok,message='This action requires a different staff role.')=>{
 const text=(s,n)=>typeof s==='string'&&s.trim().length>0&&s.length<=n
 export function staffView(s,station){
   if(station==='manager')return {...s,station,events:s.events?.map(e=>({...e,upcoming:eventStart(e)>Date.now()}))}
-  const common={station,catalog:s.catalog,unavailable:s.unavailable,activity:[],reservations:[],assignments:s.assignments}
+  const common={station,catalog:s.catalog,unavailable:s.unavailable,activity:[],reservations:[],assignments:s.assignments,
+    club:['bar','waiter'].includes(station)?{bookings:[],orders:s.club?.orders??[],requests:station==='waiter'?s.club?.requests??[]:[]}:undefined}
   if(station==='cashier')return {...common,orders:s.orders.filter(o=>o.paymentMethod==='cash'),receipts:s.receipts,shifts:s.shifts,voids:s.voids}
   const orders=s.orders.filter(o=>!o.closed&&!o.voided&&o.paymentStatus==='paid').map(o=>({...o,lines:o.lines.map((l,index)=>({...l,index})).filter(l=>station==='waiter'||(s.catalog??menu).find(m=>m.id===l.id)?.department===station)})).filter(o=>o.lines.length)
   if(station==='waiter')orders.push(...s.orders.filter(o=>o.assistanceRequested&&o.paymentStatus==='pending_cash'))

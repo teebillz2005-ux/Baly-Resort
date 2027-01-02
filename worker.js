@@ -1,6 +1,7 @@
 import { service, menu } from './src/model.ts'
 
 import {operate,staffView,publicEvents,reserveEvent} from './operations.js'
+import {clubGuestView,clubBook,clubOrder,clubCall,clubAction} from './src/club.ts'
 const digest=async value=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))),byte=>byte.toString(16).padStart(2,'0')).join('')
 const demoHash = '60e92ce8dce27d40255d30e28e27c6ed954fe47e00c7bf13afb39bc5d4c9372b'
 const reply = (body, status = 200, headers = {}) =>
@@ -78,10 +79,18 @@ export class ResortDesk {
     state.events??=[{id:'sunset-sessions',title:'Sunset Sessions · Demo',date:'2027-01-09',time:'18:00',venue:'Baly Beach · Enugu',description:'A sample evening of grilled bites, chilled drinks and music by the water. Try the guest list below. This is a demonstration only, not a scheduled event.',capacity:60,price:0,image:'/meals/sunset.webp',revision:1,hidden:false}]
     const catalog=state.catalog??menu
     if (action === 'public') return reply({ catalog,events:publicEvents(state),featured:state.featured,unavailable:state.unavailable, orders:state.orders.filter(o=>o.id===a || (Array.isArray(b) && b.slice(0,30).includes(o.id))) })
+    if (action === 'clubPublic') return reply(clubGuestView(state,a))
     if (action === 'admin') return staff ? reply(staffView(state,staff)) : fail('Please sign in.',401)
     let result = true
     try {
-      if(action==='reserveEvent')result=reserveEvent(state,a)
+      if(action==='clubBook')result=clubBook(state,a)
+      else if(action==='clubOrder')result=clubOrder(state,a)
+      else if(action==='clubCall')result=clubCall(state,a)
+      else if(action==='clubAction'){
+        if(!staff)return fail('Please sign in.',401)
+        clubAction(state,staff,a,b,c)
+      }
+      else if(action==='reserveEvent')result=reserveEvent(state,a)
       else if (action === 'createOrder') {
         if (!isText(a,3) || !/^\d{1,3}$/.test(a) || Number(a)<1 || !['cash','card_demo'].includes(c) ||
           !Array.isArray(b) || !b.length || b.length>catalog.length || new Set(b.map(l=>l.id)).size!==b.length ||

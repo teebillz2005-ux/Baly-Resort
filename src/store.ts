@@ -78,3 +78,7 @@ export const resetDemo = () => change('resetDemo')
 
 export const sendPhoto=(data:string)=>api<string>('photo',data)
 export const reserveEvent=(data:object)=>api<string>('reserveEvent',data)
+export const getClubPublic=(ids:string[]=[])=>api<import('./club').ClubGuestSnapshot>('clubPublic',ids)
+export const bookClub=(data:object)=>api<import('./club').ClubBooking>('clubBook',data)
+export const orderClub=(data:object)=>api<import('./club').ClubOrder>('clubOrder',data)
+export const callClub=(data:object)=>api<import('./club').ClubRequest>('clubCall',data)

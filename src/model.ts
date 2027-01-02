@@ -60,6 +60,7 @@ export function serviceDay(date = new Date()) {
   return date.toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'})
 }
 export type DemoState = {
+  club?: import('./club').ClubState
   station?: Station
   catalog?: MenuItem[]
   events?: BeachEvent[]

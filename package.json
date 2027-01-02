@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --import tsx tests/store.test.ts && node --import tsx tests/operations.test.ts",
+    "test": "node --import tsx tests/store.test.ts && node --import tsx tests/operations.test.ts && node --import tsx tests/club.test.ts",
     "lint": "oxlint",
     "preview": "vite preview"
   },
