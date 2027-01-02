@@ -16,25 +16,54 @@ export function MysteryMark(){return <span className="mystery-mark"><span>MYSTER
 
 export function ResortFilm({beach=false}:{beach?:boolean}) {
  const ref = useRef<HTMLVideoElement>(null)
+ const canvasRef = useRef<HTMLCanvasElement>(null)
  useEffect(() => {
    const video = ref.current!
+   const canvas = canvasRef.current!
+   const context = canvas.getContext('2d', {alpha:false})
    const phone = matchMedia('(max-width: 767px), (orientation: portrait) and (max-width: 1024px)')
    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
    const bounds = video.parentElement!.getBoundingClientRect()
    let visible = bounds.top < innerHeight && bounds.bottom > 0
+   let frame = 0
+   let drawing = false
+   let lastPaint = 0
    video.defaultMuted=true
    video.muted=true
+   video.setAttribute('muted','')
    video.setAttribute('webkit-playsinline','')
+   const paint = (now:number) => {
+     if (!drawing) return
+     if (context && now-lastPaint >= 32 && video.readyState >= 2 && video.videoWidth) {
+       const box = canvas.getBoundingClientRect()
+       const pixelRatio = Math.min(devicePixelRatio || 1, 1.5)
+       const width = Math.max(1,Math.round(box.width*pixelRatio))
+       const height = Math.max(1,Math.round(box.height*pixelRatio))
+       if (canvas.width!==width || canvas.height!==height) {canvas.width=width;canvas.height=height}
+       const scale = Math.max(width/video.videoWidth,height/video.videoHeight)
+       const drawnWidth = video.videoWidth*scale
+       const drawnHeight = video.videoHeight*scale
+       context.drawImage(video,(width-drawnWidth)/2,(height-drawnHeight)/2,drawnWidth,drawnHeight)
+       canvas.classList.add('is-ready')
+       lastPaint=now
+     }
+     frame=requestAnimationFrame(paint)
+   }
+   const stop = () => {drawing=false;cancelAnimationFrame(frame)}
+   const start = () => {if (!drawing) {drawing=true;frame=requestAnimationFrame(paint)}}
    const sync = () => {
      if (!visible || reduced.matches || document.hidden) {
+       stop()
        video.pause()
        return
      }
-     void video.play().catch(() => {})
+     void video.play().then(start).catch(() => {stop();canvas.classList.remove('is-ready')})
    }
    const updateSource = () => {
      const source = `/${beach?'baly':'mystery'}-${phone.matches?'phone':'desktop'}.mp4`
      if (video.getAttribute('src') !== source) {
+       stop()
+       canvas.classList.remove('is-ready')
        video.src = source
        video.load()
      }
@@ -50,17 +79,21 @@ export function ResortFilm({beach=false}:{beach?:boolean}) {
    reduced.addEventListener('change', sync)
    document.addEventListener('visibilitychange', sync)
    video.addEventListener('canplay',sync)
+   video.addEventListener('playing',start)
    return () => {
      observer.disconnect()
+     stop()
      phone.removeEventListener('change', updateSource)
      reduced.removeEventListener('change', sync)
      document.removeEventListener('visibilitychange', sync)
      video.removeEventListener('canplay',sync)
+     video.removeEventListener('playing',start)
      video.pause()
    }
  }, [beach])
  return <div className={beach?'club-film tide':'club-film'} aria-hidden="true" style={{backgroundImage:`url(${beach?'/heroImage.jpg':clubPhoto})`}}>
-   <video ref={ref} autoPlay muted loop playsInline preload="auto" poster={beach?'/heroImage.jpg':clubPhoto}/>
+   <video ref={ref} autoPlay muted loop playsInline preload="auto" disablePictureInPicture disableRemotePlayback/>
+   <canvas ref={canvasRef} className="club-film-canvas"/>
  </div>
 }
 
@@ -92,6 +125,19 @@ export function NightBridge({navigate}:{navigate:Navigate}){
  </section>
 }
 
+function NightHighlights(){
+ const pages=[
+   {image:'/drinks/arrival.jpg',eyebrow:'01 / THE CELLAR',title:'Pick your poison.',alt:'Three real champagne bottles surrounded by corks'},
+   {image:'/drinks/bottle-girls.jpg',eyebrow:'02 / THE ARRIVAL',title:'Here comes the table.',alt:'Bottle service team carrying champagne through a nightclub'},
+   {image:'/drinks/sparklers.jpg',eyebrow:'03 / THE MOMENT',title:'Own the night.',alt:'Nightclub guests raising bottles and sparklers'}
+ ]
+ return <section className="club-highlights" aria-label="Mystery club atmosphere">
+   <div className="container club-highlights-heading"><span className="club-label">MYSTERY / AFTER DARK</span><h2>Some nights deserve <i>an entrance.</i></h2><p>Champagne on the table. Bottles through the room. Your people right where you want them.</p></div>
+   <div className="container club-highlight-stage">{pages.map(page=><figure className="club-highlight-page" key={page.eyebrow}><img src={page.image} alt={page.alt} loading="eager"/><figcaption><small>{page.eyebrow}</small><strong>{page.title}</strong></figcaption></figure>)}</div>
+   <p className="club-highlight-note">Concept photography · the final experience and bottle list are subject to venue approval.</p>
+ </section>
+}
+
 export function ClubLanding({navigate}:{navigate:Navigate}){
  const [date,setDate]=useState(tonight)
  const [table,setTable]=useState<string>(clubTables[0].id)
@@ -107,6 +153,7 @@ export function ClubLanding({navigate}:{navigate:Navigate}){
  const busy=(id:string)=>availability?.booked.some(b=>b.table===id&&b.date===date)
  return <div className="club-page"><section className="club-hero"><ResortFilm/><div className="club-scatter" aria-hidden="true"><span/><span/><span/><span/><span/><span/></div><div className="container club-hero-body"><span className="club-label">BALY / AFTER DARK</span><h1>Mystery <span>Club</span></h1><p>Find your people. Take your table. Let the night go where it goes.</p><div className="club-actions"><button className="night-primary" onClick={()=>document.getElementById('vip-availability')?.scrollIntoView({behavior:'smooth'})}>Find your table <ArrowUpRight size={19}/></button><button className="night-text" onClick={()=>document.getElementById('bottles')?.scrollIntoView({behavior:'smooth'})}>Explore the bottles <ArrowRight size={18}/></button></div><span className="club-scroll">KEEP SCROLLING <ArrowDown size={15}/></span></div><div className="club-hero-index">ENUGU &nbsp; / &nbsp; AFTER DARK</div></section>
  <section id="vip-availability" className="club-booking-stub container"><div className="club-stub-title"><span className="club-label">A NIGHT WITH YOUR NAME ON IT</span><h2>Claim your <i>corner.</i></h2><p>Five sample VIP tables. Pick a night, check availability and take it through to the guest list.</p></div><form onSubmit={event=>{event.preventDefault();if(date&&!busy(table))navigate(`/mystery/book?date=${date}&table=${table}`)}}><label>YOUR NIGHT<input type="date" required min={tonight()} max={lastNight} value={date} onChange={event=>setDate(event.target.value)}/></label><label>YOUR TABLE<select value={table} onChange={event=>setTable(event.target.value)}>{clubTables.map(t=><option key={t.id} value={t.id} disabled={!!busy(t.id)}>{t.id} · {t.name}{busy(t.id)?' · Reserved':''}</option>)}</select></label><button className="night-primary" disabled={!date||!availability||offline||!!busy(table)}>Continue <ArrowRight size={17}/></button><small role="status">{offline?'Availability unavailable. Trying again…':!availability?'Checking availability…':busy(table)?'That table is taken for this date. Pick another.':'Sample availability · no deposit or payment'}</small></form></section>
+ <NightHighlights/>
  <section className="club-ritual container"><div><span className="club-label">AT MYSTERY</span><h2>Your night, <i>your table.</i></h2><p>Choose your spot before you arrive. Once you’re there, a table code puts the bottle menu and a call for service in your hand.</p><button className="night-text" onClick={()=>navigate('/mystery/qr')}>See how table service works <ArrowUpRight size={18}/></button></div><div className="club-ritual-photo"><img src="/drinks/champagne.jpg" alt="Champagne bottle chilled in an ice bucket" loading="lazy"/><span>01 / THE FIRST POUR</span></div></section>
  <section id="bottles" className="container club-menu-section">
    <div className="club-photo-heading"><span className="club-label">THE TABLE / IN PICTURES</span><span>Actual bottle photography · sample menu below</span></div>

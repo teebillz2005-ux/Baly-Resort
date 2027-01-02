@@ -8,24 +8,24 @@ export const clubTables = [
 ] as const
 
 export const clubMenu = [
-  {id:'ace-gold',name:'Armand de Brignac Gold',kind:'Champagne',description:'Brut Gold · 75 cl',price:1850000,image:'/drinks/champagne.jpg'},
-  {id:'dom',name:'Dom Pérignon',kind:'Champagne',description:'Vintage brut · 75 cl',price:1250000,image:'/drinks/champagne.jpg'},
+  {id:'ace-gold',name:'Armand de Brignac Gold',kind:'Champagne',description:'Brut Gold · 75 cl',price:1850000,image:'/drinks/ace.jpg'},
+  {id:'dom',name:'Dom Pérignon',kind:'Champagne',description:'Vintage brut · 75 cl',price:1250000,image:'/drinks/dom.jpg'},
   {id:'moet',name:'Moët & Chandon Rosé',kind:'Champagne',description:'Rosé Impérial · 75 cl',price:390000,image:'/drinks/champagne.jpg'},
-  {id:'cristal',name:'Louis Roederer Cristal',kind:'Champagne',description:'Vintage brut · 75 cl',price:1650000,image:'/drinks/champagne.jpg'},
-  {id:'louis',name:'Rémy Martin Louis XIII',kind:'Cognac',description:'Grande Champagne · 70 cl',price:9500000,image:'/drinks/cognac.jpg'},
-  {id:'hxo',name:'Hennessy X.O',kind:'Cognac',description:'Extra old · 70 cl',price:950000,image:'/drinks/cognac.jpg'},
-  {id:'hvsop',name:'Hennessy V.S.O.P',kind:'Cognac',description:'Privilège · 70 cl',price:290000,image:'/drinks/cognac.jpg'},
-  {id:'clase',name:'Clase Azul Reposado',kind:'Tequila',description:'Blue agave · 75 cl',price:1250000,image:'/drinks/tequila.jpg'},
-  {id:'don',name:'Don Julio 1942',kind:'Tequila',description:'Añejo · 75 cl',price:1150000,image:'/drinks/tequila.jpg'},
-  {id:'patron',name:'Patrón Silver',kind:'Tequila',description:'Blanco · 75 cl',price:320000,image:'/drinks/tequila.jpg'},
+  {id:'cristal',name:'Louis Roederer Cristal',kind:'Champagne',description:'Vintage brut · 75 cl',price:1650000,image:'/drinks/cristal.jpg'},
+  {id:'louis',name:'Rémy Martin Louis XIII',kind:'Cognac',description:'Grande Champagne · 70 cl',price:9500000,image:'/drinks/louis.jpg'},
+  {id:'hxo',name:'Hennessy X.O',kind:'Cognac',description:'Extra old · 70 cl',price:950000,image:'/drinks/hennessy-xo.jpg'},
+  {id:'hvsop',name:'Hennessy V.S.O.P',kind:'Cognac',description:'Privilège · 70 cl',price:290000,image:'/drinks/hennessy-vsop.jpg'},
+  {id:'clase',name:'Clase Azul Reposado',kind:'Tequila',description:'Blue agave · 75 cl',price:1250000,image:'/drinks/clase.jpg'},
+  {id:'don',name:'Don Julio 1942',kind:'Tequila',description:'Añejo · 75 cl',price:1150000,image:'/drinks/don-70.jpg'},
+  {id:'patron',name:'Patrón Silver',kind:'Tequila',description:'Blanco · 75 cl',price:320000,image:'/drinks/patron.jpg'},
   {id:'blue',name:'Johnnie Walker Blue Label',kind:'Whisky',description:'Blended Scotch · 70 cl',price:980000,image:'/drinks/whisky.jpg'},
-  {id:'mac',name:'The Macallan 18',kind:'Whisky',description:'Sherry Oak · 70 cl',price:1450000,image:'/drinks/whisky.jpg'},
-  {id:'gold-bottle',name:'Golden hour bottle',kind:'House',description:'House selection · 75 cl',price:95000,image:'/drinks/champagne.jpg'},
-  {id:'rose-bottle',name:'Rosé for the table',kind:'House',description:'Chilled rosé · 75 cl',price:78000,image:'/drinks/champagne.jpg'},
+  {id:'mac',name:'The Macallan 18',kind:'Whisky',description:'Sherry Oak · 70 cl',price:1450000,image:'/drinks/macallan.jpg'},
+  {id:'gold-bottle',name:'Golden hour bottle',kind:'House',description:'House selection · 75 cl',price:95000,image:'/drinks/golden.jpg'},
+  {id:'rose-bottle',name:'Rosé for the table',kind:'House',description:'Chilled rosé · 75 cl',price:78000,image:'/drinks/rose.jpg'},
   {id:'signature-pour',name:'Mystery signature pour',kind:'Cocktails',description:'A showstopping house mix',price:8500,image:'/meals/mocktail.webp'},
   {id:'midnight-mix',name:'Midnight mix',kind:'Cocktails',description:'Citrus, spice, something unexpected',price:7000,image:'/meals/cocktail.webp'},
   {id:'mixer',name:'Mixers & chasers',kind:'Extras',description:'Keep the night moving',price:4500,image:'/meals/lemonade.webp'},
-  {id:'water',name:'Still water',kind:'Extras',description:'Chilled for the table',price:2500,image:'/meals/lemonade.webp'},
+  {id:'water',name:'Still water',kind:'Extras',description:'Chilled for the table',price:2500,image:'/drinks/water.jpg'},
 ] as const
 
 export type ClubBooking = {id:string;requestId:string;reference:string;table:string;date:string;name:string;phone:string;guests:number;status:'confirmed'|'arrived';createdAt:string}

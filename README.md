@@ -2,7 +2,30 @@
 
 This demo uses Cloudflare Workers static assets and one SQLite-backed Durable Object. The 16 menu items, prices and illustrative Unsplash photos are samples. No money is collected. Use fictional booking details only.
 
-The beach and Mystery background films include H.264 MP4 versions for iPhone and other mobile browsers. They load and autoplay silently as soon as they come into view, without a playback overlay. Their still photographs remain visible when data is slow, motion is reduced or autoplay is blocked by the browser. The original WebM masters remain in `public/`. Every club drink card shows a real photograph from its category, but these are illustrative and may depict another brand or expression; they do not verify that Mystery stocks the named product. The four bottle photographs in `public/drinks/` are from Unsplash: Katya Azimova (champagne), Venkatesan P (cognac), Jon Lanzieri (tequila) and Oskar Kadaksoo (whisky).
+The beach and Mystery background films include H.264 MP4 versions for iPhone and other mobile browsers. They load and autoplay silently as soon as they come into view, without a playback overlay. Mobile browsers see the film drawn on a canvas so native play and pause controls cannot appear over it; if autoplay is blocked, the still photograph remains visible. The original WebM masters remain in `public/`. Every club drink card has its own real photograph. Some photographs show a different brand or expression, as marked in the demo; neither the images nor prices verify what Mystery stocks. The floating bottle-service pages are concept photography, not images of Mystery or its staff.
+
+### Concept photography credits
+
+The original four bottle photos in `public/drinks/` are from Unsplash: Katya Azimova (`champagne.jpg`), Venkatesan P (`cognac.jpg`), Jon Lanzieri (`tequila.jpg`) and Oskar Kadaksoo (`whisky.jpg`). New photos are linked to their sources below. Wikimedia photos were served at reduced dimensions; credit and license are retained here.
+
+| Local image | Source and license |
+| --- | --- |
+| `ace.jpg` | [Wallytraud, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Armand_de_Brignac.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `cristal.jpg` | [Ines Hegedus-Garcia, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Louis_Roederer_Cristal.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `louis.jpg` | [JerryLee, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Louis_XIII_de_R%C3%A9my_Martin_Grande_Champagne_Cognac.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `hennessy-xo.jpg` | [Dmitrij Rodionov, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Cognac_Hennessy_XO.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `patron.jpg` | [Anonymous editor2066, Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Tequila_Silver,_Reposado,_and_Anejo.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `dom.jpg` | [Unsplash](https://unsplash.com/photos/D0qS6PIgaoU), Unsplash License |
+| `hennessy-vsop.jpg` | [Unsplash](https://unsplash.com/photos/pjC0sQjWdb0), Unsplash License |
+| `clase.jpg` | [Unsplash](https://unsplash.com/photos/9PioiGEBDeg), Unsplash License; a different tequila bottle, illustrative only |
+| `don-70.jpg` | [Unsplash](https://unsplash.com/photos/ycRSPkfAWKk), Unsplash License; a different Don Julio expression |
+| `macallan.jpg` | [Unsplash](https://unsplash.com/photos/DEcPjFddJpw), Unsplash License; miniature bottles |
+| `golden.jpg` | [Unsplash](https://unsplash.com/photos/FXv_ZfectQQ), Unsplash License |
+| `rose.jpg` | [Unsplash](https://unsplash.com/photos/pXyNqLpNqAU), Unsplash License |
+| `water.jpg` | [Unsplash](https://unsplash.com/photos/7Zlds3gm7NU), Unsplash License |
+| `arrival.jpg` | [Unsplash](https://unsplash.com/photos/jstWaSN9Kgw), Unsplash License |
+| `sparklers.jpg` | [Unsplash](https://unsplash.com/photos/CphBt_efS04), Unsplash License |
+| `bottle-girls.jpg` | [Phat Doan, Pexels](https://www.pexels.com/photo/women-with-champagne-bottles-walking-among-the-crowd-in-a-nightclub-26794173/), Pexels License |
 
 ## Mystery nightclub walkthrough
 
