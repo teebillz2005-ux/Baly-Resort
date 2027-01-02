@@ -1,4 +1,5 @@
 /* The resort gives way to Mystery as the page moves from daylight into night. */
+.club-hero-body>.club-label{display:block}
 .night-bridge{height:210px;background:linear-gradient(180deg,#f7f8f4 0%,#c4b8ae 25%,#554960 54%,#151322 78%,#070711 100%);color:#f7e7ce;display:flex;align-items:end;padding-bottom:20px;overflow:hidden}
 .night-bridge .container{display:flex;align-items:center;gap:24px;font:800 10px var(--sans);letter-spacing:.28em}.night-bridge-line{height:1px;flex:1;background:linear-gradient(90deg,#f4cd9b,#927cf1)}
 .night-showcase{background-color:#070711;background-size:cover;background-position:center;min-height:770px;color:#fff;position:relative;overflow:hidden;display:flex;align-items:center}
