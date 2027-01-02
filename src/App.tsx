@@ -9,9 +9,9 @@ import './App.css'
 import {GuestTicket} from './Guest'
 import './Guest.css'
 import {EventDesk,Events} from './Events'
-import {ClubBookingPage,ClubDesk,ClubLanding,ClubQrPage,ClubTablePage,NightBridge} from './Club'
+import {ClubBookingPage,ClubDesk,ClubLanding,ClubQrPage,ClubTablePage,NightBridge,ResortFilm} from './Club'
 
-const heroImage = '/heroImage.jpg'
+
 const loungeImage = '/loungeImage.jpg'
 const diningImage = '/diningImage.jpg'
 const today = new Date().toLocaleDateString('en-CA')
@@ -67,7 +67,7 @@ function Home({ navigate }: { navigate: Navigate }) {
   const [guests, setGuests] = useState(2)
   const [date, setDate] = useState(today)
   return <><section className="hero">
-    <img className="tide" src={heroImage} alt="" fetchPriority="high"/>
+    <ResortFilm beach/>
     <div className="container hero-inner"><div className="hero-copy">
       <svg className="sunprint" viewBox="0 0 120 68" fill="none" stroke="currentColor" aria-hidden="true">
         {Array.from({length:31},(_,i)=><path key={i} transform={`rotate(${6*i-90} 60 56)`} d={i%2?'M60 33V9':'M60 33V1'}/>)}

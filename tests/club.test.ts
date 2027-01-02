@@ -32,3 +32,15 @@ assert.equal(clubGuestView(state,[help.id]).requests[0].status,'resolved')
 assert.equal(desk.getState().orders.length,0,'Club requests never mix into resort orders')
 assert.equal(desk.getState().reservations.length,0,'VIP guests never mix into resort reception')
 console.log('PASS: club booking, privacy, QR orders, waiter calls, staff permissions, resort isolation')
+
+const premium={table:'V01',requestId:crypto.randomUUID(),lines:[{id:'louis',quantity:1},{id:'don',quantity:2}]}
+const bottles=clubOrder(state,premium)
+assert.equal(bottles.total,11800000)
+assert.equal(clubOrder(state,premium).id,bottles.id)
+const fullCalendar=service().getState()
+for(let i=0;i<105;i++){
+ const date=new Date(Date.now()+(1+Math.floor(i/5))*86400000).toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'})
+ clubBook(fullCalendar,{...sample,guests:2,table:'V0'+(1+i%5),date,requestId:crypto.randomUUID()})
+}
+assert.equal(clubGuestView(fullCalendar,[]).booked.length,105)
+assert.throws(()=>clubBook(fullCalendar,{...sample,requestId:crypto.randomUUID()}),/already been reserved/)

@@ -1,15 +1,27 @@
 // Mystery is an illustrative nightclub demo. Its prices, tables and nights need venue approval.
 export const clubTables = [
-  {id:'V01',name:'The Front Row',seats:6,zone:'Main floor'},
-  {id:'V02',name:'The Velvet',seats:6,zone:'VIP lounge'},
-  {id:'V03',name:'The Spotlight',seats:8,zone:'VIP lounge'},
-  {id:'V04',name:'The Hideaway',seats:5,zone:'Private corner'},
-  {id:'V05',name:'The Gallery',seats:8,zone:'Upper floor'},
+  {id:'V01',minimum:250000,name:'The Front Row',seats:6,zone:'Main floor'},
+  {id:'V02',minimum:500000,name:'The Velvet',seats:6,zone:'VIP lounge'},
+  {id:'V03',minimum:850000,name:'The Spotlight',seats:8,zone:'VIP lounge'},
+  {id:'V04',minimum:750000,name:'The Hideaway',seats:5,zone:'Private corner'},
+  {id:'V05',minimum:1200000,name:'The Gallery',seats:8,zone:'Upper floor'},
 ] as const
 
 export const clubMenu = [
-  {id:'gold-bottle',name:'Golden hour bottle',kind:'Bottles',description:'Premium bottle service · sample listing',price:95000,image:'/meals/cocktail.webp'},
-  {id:'rose-bottle',name:'Rosé for the table',kind:'Bottles',description:'Chilled and brought to your table',price:78000,image:'/meals/sunset.webp'},
+  {id:'ace-gold',name:'Armand de Brignac Gold',kind:'Champagne',description:'Brut Gold · 75 cl',price:1850000,tint:'#edbd57',label:'ACE'},
+  {id:'dom',name:'Dom Pérignon',kind:'Champagne',description:'Vintage brut · 75 cl',price:1250000,tint:'#91a77d',label:'DOM'},
+  {id:'moet',name:'Moët & Chandon Rosé',kind:'Champagne',description:'Rosé Impérial · 75 cl',price:390000,tint:'#e496a6',label:'MOËT'},
+  {id:'cristal',name:'Louis Roederer Cristal',kind:'Champagne',description:'Vintage brut · 75 cl',price:1650000,tint:'#ffda88',label:'CRISTAL'},
+  {id:'louis',name:'Rémy Martin Louis XIII',kind:'Cognac',description:'Grande Champagne · 70 cl',price:9500000,tint:'#cf5538',label:'XIII'},
+  {id:'hxo',name:'Hennessy X.O',kind:'Cognac',description:'Extra old · 70 cl',price:950000,tint:'#ce793a',label:'X.O'},
+  {id:'hvsop',name:'Hennessy V.S.O.P',kind:'Cognac',description:'Privilège · 70 cl',price:290000,tint:'#bb6825',label:'V.S.O.P'},
+  {id:'clase',name:'Clase Azul Reposado',kind:'Tequila',description:'Blue agave · 75 cl',price:1250000,tint:'#acc8ff',label:'AZUL'},
+  {id:'don',name:'Don Julio 1942',kind:'Tequila',description:'Añejo · 75 cl',price:1150000,tint:'#f3ac63',label:'1942'},
+  {id:'patron',name:'Patrón Silver',kind:'Tequila',description:'Blanco · 75 cl',price:320000,tint:'#a9c6b0',label:'SILVER'},
+  {id:'blue',name:'Johnnie Walker Blue Label',kind:'Whisky',description:'Blended Scotch · 70 cl',price:980000,tint:'#749adf',label:'BLUE'},
+  {id:'mac',name:'The Macallan 18',kind:'Whisky',description:'Sherry Oak · 70 cl',price:1450000,tint:'#dc9043',label:'18'},
+  {id:'gold-bottle',name:'Golden hour bottle',kind:'House',description:'House selection · 75 cl',price:95000,tint:'#edc086',label:'GOLD'},
+  {id:'rose-bottle',name:'Rosé for the table',kind:'House',description:'Chilled rosé · 75 cl',price:78000,tint:'#e58e9f',label:'ROSÉ'},
   {id:'signature-pour',name:'Mystery signature pour',kind:'Cocktails',description:'A showstopping house mix',price:8500,image:'/meals/mocktail.webp'},
   {id:'midnight-mix',name:'Midnight mix',kind:'Cocktails',description:'Citrus, spice, something unexpected',price:7000,image:'/meals/cocktail.webp'},
   {id:'mixer',name:'Mixers & chasers',kind:'Extras',description:'Keep the night moving',price:4500,image:'/meals/lemonade.webp'},
@@ -48,7 +60,7 @@ export function clubBook(s:ClubHost,data:Partial<ClubBooking>){
     !Number.isInteger(data.guests)||Number(data.guests)<1||Number(data.guests)>table.seats)throw Error('Check your name, phone and party size.')
   if(club.bookings.some(b=>b.table===table.id&&b.date===date))throw Error('That table has already been reserved for this night.')
   const booking:ClubBooking={id:crypto.randomUUID(),requestId:data.requestId!,reference:code('VIP'),table:table.id,date,name:data.name.trim(),phone:data.phone.trim(),guests:data.guests!,status:'confirmed',createdAt:at()}
-  club.bookings.unshift(booking);club.bookings=club.bookings.slice(0,100)
+  club.bookings.unshift(booking);club.bookings=club.bookings.filter((b,i)=>i<100||b.date>=day())
   log(s,`Mystery · ${booking.reference} booked ${booking.table}`)
   return booking
 }
