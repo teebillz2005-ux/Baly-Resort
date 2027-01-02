@@ -62,6 +62,7 @@
 .club-bottle-gallery figcaption {position:absolute;z-index:1;bottom:17px;left:16px;right:10px;color:white}
 .club-bottle-gallery figcaption small {display:block;font:800 9px var(--sans);letter-spacing:.16em;color:#e9b6ff}
 .club-bottle-gallery figcaption strong {font:400 25px var(--serif);display:block;margin-top:4px}
+.club-product-visual .club-photo-note {position:absolute;bottom:12px;left:12px;z-index:1;background:#100b19cc;color:#f1e2fa;padding:7px 9px;font:800 8px var(--sans);letter-spacing:.1em}
 .club-type-visual {display:flex;flex-direction:column;justify-content:end;padding:25px;background:radial-gradient(circle at 88% 12%,#6b345c8a,transparent 45%),linear-gradient(145deg,#241b30,#0c0a11);border-bottom:1px solid #574063}
 .club-type-visual small {position:absolute;top:60px;color:#af95b2;letter-spacing:.16em;font:800 8px var(--sans)}
 .club-type-visual strong {font:400 clamp(29px,3.5vw,54px)/.92 var(--serif);letter-spacing:-.06em;color:#e4c8f0;overflow-wrap:anywhere}

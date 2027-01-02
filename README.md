@@ -2,7 +2,7 @@
 
 This demo uses Cloudflare Workers static assets and one SQLite-backed Durable Object. The 16 menu items, prices and illustrative Unsplash photos are samples. No money is collected. Use fictional booking details only.
 
-The beach and Mystery background films include H.264 MP4 versions for iPhone and other mobile browsers. They load and autoplay silently as soon as they come into view, without a playback overlay. Their still photographs remain visible when data is slow, motion is reduced or autoplay is blocked by the browser. The original WebM masters remain in `public/`. Club bottle photographs are real products used as atmosphere references, not verification that Mystery stocks those bottles. The four photographs in `public/drinks/` are from Unsplash: Katya Azimova (champagne), Venkatesan P (cognac), Jon Lanzieri (tequila) and Oskar Kadaksoo (whisky).
+The beach and Mystery background films include H.264 MP4 versions for iPhone and other mobile browsers. They load and autoplay silently as soon as they come into view, without a playback overlay. Their still photographs remain visible when data is slow, motion is reduced or autoplay is blocked by the browser. The original WebM masters remain in `public/`. Every club drink card shows a real photograph from its category, but these are illustrative and may depict another brand or expression; they do not verify that Mystery stocks the named product. The four bottle photographs in `public/drinks/` are from Unsplash: Katya Azimova (champagne), Venkatesan P (cognac), Jon Lanzieri (tequila) and Oskar Kadaksoo (whisky).
 
 ## Mystery nightclub walkthrough
 
