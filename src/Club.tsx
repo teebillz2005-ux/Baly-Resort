@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
-import {ArrowDown,ArrowLeft,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,CheckCircle2,Minus,Play,Plus,Printer,ScanLine,Wine} from 'lucide-react'
+import {ArrowDown,ArrowLeft,ArrowRight,ArrowUpRight,Bell,CalendarDays,Check,CheckCircle2,Minus,Plus,Printer,ScanLine,Wine} from 'lucide-react'
 import {QRCodeSVG} from 'qrcode.react'
 import {clubMenu,clubTables} from './club'
 import type {ClubBooking,ClubGuestSnapshot,ClubOrder,ClubRequest} from './club'
@@ -16,13 +16,12 @@ export function MysteryMark(){return <span className="mystery-mark"><span>MYSTER
 
 export function ResortFilm({beach=false}:{beach?:boolean}) {
  const ref = useRef<HTMLVideoElement>(null)
- const [tapToPlay,setTapToPlay]=useState(false)
  useEffect(() => {
    const video = ref.current!
    const phone = matchMedia('(max-width: 767px), (orientation: portrait) and (max-width: 1024px)')
    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-   let visible = false
-   const onPlaying=()=>setTapToPlay(false)
+   const bounds = video.parentElement!.getBoundingClientRect()
+   let visible = bounds.top < innerHeight && bounds.bottom > 0
    video.defaultMuted=true
    video.muted=true
    video.setAttribute('webkit-playsinline','')
@@ -31,38 +30,38 @@ export function ResortFilm({beach=false}:{beach?:boolean}) {
        video.pause()
        return
      }
+     void video.play().catch(() => {})
+   }
+   const updateSource = () => {
      const source = `/${beach?'baly':'mystery'}-${phone.matches?'phone':'desktop'}.mp4`
      if (video.getAttribute('src') !== source) {
        video.src = source
        video.load()
      }
-     video.play().then(()=>setTapToPlay(false)).catch(error=>{
-       if(error?.name==='NotAllowedError')setTapToPlay(true)
-     })
+     sync()
    }
+   updateSource()
    const observer = new IntersectionObserver(([entry]) => {
      visible = entry.isIntersecting
      sync()
    })
    observer.observe(video.parentElement!)
-   phone.addEventListener('change', sync)
+   phone.addEventListener('change', updateSource)
    reduced.addEventListener('change', sync)
    document.addEventListener('visibilitychange', sync)
    video.addEventListener('canplay',sync)
-   video.addEventListener('playing',onPlaying)
    return () => {
      observer.disconnect()
-     phone.removeEventListener('change', sync)
+     phone.removeEventListener('change', updateSource)
      reduced.removeEventListener('change', sync)
      document.removeEventListener('visibilitychange', sync)
      video.removeEventListener('canplay',sync)
-     video.removeEventListener('playing',onPlaying)
      video.pause()
    }
  }, [beach])
- return <><div className={beach?'club-film tide':'club-film'} aria-hidden="true" style={{backgroundImage:`url(${beach?'/heroImage.jpg':clubPhoto})`}}>
-   <video ref={ref} autoPlay muted loop playsInline preload="metadata" poster={beach?'/heroImage.jpg':clubPhoto}/>
- </div>{tapToPlay&&<button type="button" className="film-play" onClick={()=>ref.current?.play().then(()=>setTapToPlay(false)).catch(()=>{})}><Play size={15} fill="currentColor"/> Play film</button>}</>
+ return <div className={beach?'club-film tide':'club-film'} aria-hidden="true" style={{backgroundImage:`url(${beach?'/heroImage.jpg':clubPhoto})`}}>
+   <video ref={ref} autoPlay muted loop playsInline preload="auto" poster={beach?'/heroImage.jpg':clubPhoto}/>
+ </div>
 }
 
 export function NightBridge({navigate}:{navigate:Navigate}){
