@@ -8,3 +8,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+import '@fontsource-variable/archivo/wght.css'
+import '@fontsource/bodoni-moda/latin-400.css'
+import '@fontsource/bodoni-moda/latin-400-italic.css'
+import '@fontsource/anton/latin-400.css'
+import './Coast.css'

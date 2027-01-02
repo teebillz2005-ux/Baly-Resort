@@ -9,21 +9,41 @@ import './Club.css'
 type Navigate=(path:string)=>void
 const tonight=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Africa/Lagos'})
 const dateName=(date:string)=>new Date(`${date}T12:00:00+01:00`).toLocaleDateString('en-NG',{timeZone:'Africa/Lagos',weekday:'long',month:'long',day:'numeric'})
-const clubPhoto='https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1800&q=85'
+const clubPhoto = '/clubPhoto.jpg'
 const savedIds=(table:string)=>{try{return JSON.parse(sessionStorage.getItem('mystery-'+table)??'[]') as string[]}catch{return []}}
 const remember=(table:string,id:string)=>{try{sessionStorage.setItem('mystery-'+table,JSON.stringify([id,...savedIds(table)].slice(0,30)))}catch{/* Private mode */}}
 export function MysteryMark(){return <span className="mystery-mark"><span>MYSTERY<small>BY BALY · ENUGU</small></span></span>}
 
 export function NightBridge({navigate}:{navigate:Navigate}){
- return <><div className="night-bridge"><div className="container"><span>THE SUN SETS</span><span className="night-bridge-line"/><span>THE CITY WAKES</span></div></div>
- <section className="night-showcase" style={{backgroundImage:`linear-gradient(90deg,rgba(5,5,13,.97) 4%,rgba(5,5,13,.76) 52%,rgba(5,5,13,.38)),url(${clubPhoto})`}}>
-  <div className="container night-showcase-inner"><div><span className="night-kicker">02 / AFTER DARK</span><MysteryMark/><h2>When daylight ends,<br/><em>the story begins.</em></h2><p>One address. Two completely different moods. Step into Mystery for a night that deserves its own chapter.</p><div className="night-actions"><button className="night-primary" onClick={()=>navigate('/mystery')}>Enter Mystery <ArrowUpRight size={18}/></button><button className="night-text" onClick={()=>navigate('/mystery/table/V03')}>Try the club QR <ScanLine size={18}/></button></div></div><div className="night-ticket"><span>THE NIGHT, YOUR WAY</span><strong>Find your table.<br/>Make it a night.</strong><span>VIP tables · bottle service · the next unforgettable night</span><button onClick={()=>navigate('/mystery/book')}>Reserve a table <ArrowRight size={18}/></button></div></div>
-  <div className="container night-bottom"><span>BALY BEACH BY DAY</span><span className="night-divider" aria-hidden="true"/><span>MYSTERY AFTER DARK</span></div>
- </section></>
+ const stage = useRef<HTMLElement>(null)
+ useEffect(()=>{
+   const node = stage.current!
+   const update = ()=>{
+     const {top,height} = node.getBoundingClientRect()
+     const progress = Math.min(1,Math.max(0,-top/Math.max(1,height-innerHeight)))
+     node.style.setProperty('--night',String(progress))
+   }
+   update()
+   window.addEventListener('scroll',update,{passive:true})
+   window.addEventListener('resize',update)
+   return ()=>{window.removeEventListener('scroll',update);window.removeEventListener('resize',update)}
+ },[])
+ return <section ref={stage} className="dusk">
+   <div className="horizon">
+     <img src={clubPhoto} loading="lazy" alt=""/>
+     <div className="orbit" aria-hidden="true"/>
+     <span>ENUGU &nbsp; / &nbsp; AFTER DARK</span>
+     <h2>Mystery Club</h2>
+     <div className="night-actions">
+       <button className="night-primary" onClick={()=>navigate('/mystery')}>Enter Mystery <ArrowUpRight size={18}/></button>
+       <button className="night-text" onClick={()=>navigate('/mystery/qr')}>Club QR codes <ScanLine size={18}/></button>
+     </div>
+   </div>
+ </section>
 }
 
 export function ClubLanding({navigate}:{navigate:Navigate}){
- return <div className="club-page"><section className="club-hero" style={{backgroundImage:`linear-gradient(90deg,rgba(3,3,12,.96) 2%,rgba(5,4,17,.6) 56%,rgba(7,4,15,.48)),url(${clubPhoto})`}}><div className="container club-hero-body"><span className="club-label">BALY PRESENTS / CONCEPT DEMO</span><MysteryMark/><h1>Some nights<br/>stay with <i>you.</i></h1><p>Good music. Your people. A table waiting. The night starts wherever you decide it does.</p><div className="club-actions"><button className="night-primary" onClick={()=>navigate('/mystery/book')}>Reserve a VIP table <ArrowUpRight size={19}/></button><button className="night-text" onClick={()=>navigate('/mystery/table/V03')}>Experience table service <ArrowRight size={18}/></button></div><span className="club-scroll">EXPLORE THE NIGHT <ArrowDown size={15}/></span></div><div className="club-hero-index">01 &nbsp;/&nbsp; THE EXPERIENCE</div></section>
+ return <div className="club-page"><section className="club-hero" style={{backgroundImage:`linear-gradient(90deg,rgba(3,3,12,.96) 2%,rgba(5,4,17,.6) 56%,rgba(7,4,15,.48)),url(${clubPhoto})`}}><div className="container club-hero-body"><span className="club-label">BALY PRESENTS / CONCEPT DEMO</span><h1>Mystery Club</h1><p>Reserve a VIP table or scan your table code for bottle service.</p><div className="club-actions"><button className="night-primary" onClick={()=>navigate('/mystery/book')}>Reserve a VIP table <ArrowUpRight size={19}/></button><button className="night-text" onClick={()=>navigate('/mystery/table/V03')}>Experience table service <ArrowRight size={18}/></button></div><span className="club-scroll">EXPLORE THE NIGHT <ArrowDown size={15}/></span></div><div className="club-hero-index">01 &nbsp;/&nbsp; THE EXPERIENCE</div></section>
  <section className="club-intro container"><div><span className="club-label">AFTER HOURS AT BALY</span><h2>The night looks<br/><i>different from here.</i></h2></div><p>Mystery has its own pulse. Browse a sample VIP experience, reserve a table for a night, and see how the club’s QR service would work from your phone. Everything here is an illustrative demo.</p></section>
  <section className="club-triptych container"><button onClick={()=>navigate('/mystery/book')}><span>01 / MAKE A PLAN</span><CalendarDays size={33}/><strong>Own the night.</strong><p>Choose a date, pick a sample VIP table and save a demo reservation.</p><ArrowUpRight size={20}/></button><button onClick={()=>navigate('/mystery/table/V03')}><span>02 / ON YOUR PHONE</span><ScanLine size={33}/><strong>Scan. Select. Sip.</strong><p>Explore a sample bottle menu and send a service request from Table V03.</p><ArrowUpRight size={20}/></button><button onClick={()=>navigate('/mystery/qr')}><span>03 / BEHIND THE SCENES</span><Ticket size={33}/><strong>Every table counts.</strong><p>Print five working demo codes and see the requests reach staff.</p><ArrowUpRight size={20}/></button></section>
  <section className="club-late-night"><div className="container"><span className="club-label">THE TABLE IS YOURS</span><h2>The night is calling.<br/><i>Pick up.</i></h2><button className="night-primary" onClick={()=>navigate('/mystery/book')}>Find a table <ArrowRight size={19}/></button><p>Sample tables, menu and pricing. No actual Baly reservation or payment is made.</p></div></section></div>
