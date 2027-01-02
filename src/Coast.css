@@ -25,7 +25,7 @@ body:has(.directory[open]) {overflow:hidden}
 .directory nav button:hover {padding-left:12px}
 @keyframes unfold {from {transform:translateX(100%)}}
 .hero {isolation:isolate;overflow:hidden;height:max(700px,96svh);background:#205056}
-.tide,.hero:before,.horizon>img,.horizon:before,.horizon:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.tide,.hero:before,.horizon>.club-film,.horizon:before,.horizon:after {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 .hero:before {content:"";background:linear-gradient(#07273580,#00253280 48%,#03252389);z-index:-1}
 .hero-inner,.hero-actions {justify-content:center}
 .hero-copy {max-width:none;text-align:center;padding:0}
@@ -55,7 +55,7 @@ body:has(.directory[open]) {overflow:hidden}
   background:linear-gradient(#103c4999,#d5522688 60%,#211123cf),url(/heroImage.jpg) center/cover;
   color:#fff8ea;gap:36px;
 }
-.horizon>img {opacity:var(--night);transform:scale(calc(1.36 - .36 * var(--night)))}
+.horizon>.club-film {opacity:var(--night);transform:scale(calc(1.36 - .36 * var(--night)))}
 .horizon:before {content:"";z-index:-1;background:linear-gradient(#120421ae,transparent,#060412d9),#1c082644}
 .horizon:after {content:"";background:repeating-conic-gradient(from 10deg at 50% 120%,#eb83ff55,transparent 3deg,transparent 19deg);mix-blend-mode:screen;opacity:var(--night);transform:scale(2) rotate(calc(var(--night)*38deg))}
 .orbit {position:absolute;z-index:-1;width:36vmin;aspect-ratio:1;background:#ffc579;border-radius:50%;box-shadow:0 0 100px #ff772e;transform:translateY(calc(-45% + 98% * var(--night)));opacity:calc(.85 - var(--night))}
@@ -93,4 +93,11 @@ body:has(.directory[open]) {overflow:hidden}
   .reservation-form :is(label,input,select,fieldset) {min-width:0}
   .reservation-form .form-row {grid-template-columns:minmax(0,1fr)}
   .reservation-form .btn {white-space:normal;padding-inline:10px}
+}
+
+.club-film {position:absolute;inset:0;overflow:hidden;background:center/cover;pointer-events:none}
+.club-film video {width:100%;height:100%;object-fit:cover;display:block}
+.club-hero .club-film::after {content:'';position:absolute;inset:0;background:linear-gradient(90deg,#03030cd9,#05041166 75%)}
+@media(prefers-reduced-motion:reduce){
+  .club-film video {visibility:hidden}
 }
